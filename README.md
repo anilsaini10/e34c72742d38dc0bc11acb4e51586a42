@@ -1,97 +1,125 @@
-This is a new [**React Native**](https://reactnative.dev) project, bootstrapped using [`@react-native-community/cli`](https://github.com/react-native-community/cli).
+# FeildBook — React Native CLI
 
-# Getting Started
+Attendance & Salary management app for Contractors / Owners and their Labour / Mistri team.
 
-> **Note**: Make sure you have completed the [Set Up Your Environment](https://reactnative.dev/docs/set-up-your-environment) guide before proceeding.
+---
 
-## Step 1: Start Metro
+## Project Structure
 
-First, you will need to run **Metro**, the JavaScript build tool for React Native.
-
-To start the Metro dev server, run the following command from the root of your React Native project:
-
-```sh
-# Using npm
-npm start
-
-# OR using Yarn
-yarn start
+```
+src/
+├── components/
+│   └── common/
+│       ├── AppInput.tsx          ← Reusable input field
+│       ├── AppModal.tsx          ← Success/Error/Confirm modals
+│       ├── AttendanceBadge.tsx   ← Attendance status badges + selector
+│       └── GradientButton.tsx    ← Gradient button (all variants)
+│
+├── config/
+│   └── firebase.ts               ← Firebase init + collection helpers
+│
+├── navigation/
+│   ├── AppNavigator.tsx          ← Root navigator (Auth/Owner/Staff)
+│   ├── BottomTabBar.tsx          ← Dynamic bottom tab bar
+│   └── tabConfig.ts              ← Tab configs per role
+│
+├── redux/
+│   ├── slices/
+│   │   ├── authSlice.ts          ← Login/Register/Logout state
+│   │   ├── staffSlice.ts         ← Staff list state
+│   │   └── attendanceSlice.ts    ← Attendance records state
+│   ├── sagas/
+│   │   ├── authSaga.ts           ← Firebase auth operations
+│   │   └── rootSaga.ts           ← Combines all sagas
+│   ├── store/index.ts            ← Redux store + saga middleware
+│   └── hooks/index.ts            ← Typed hooks + all selectors
+│
+├── screens/
+│   ├── Auth/
+│   │   ├── Login/LoginScreen.tsx
+│   │   └── Register/
+│   │       ├── RegisterScreen.tsx     ← Owner registration
+│   │       └── JoinWithCodeScreen.tsx ← Staff join with 6-digit code
+│   ├── Owner/
+│   │   ├── Dashboard/OwnerDashboardScreen.tsx
+│   │   ├── AddMember/AddMemberScreen.tsx
+│   │   ├── Attendance/MarkAttendanceScreen.tsx
+│   │   └── Salary/SalaryReportScreen.tsx
+│   └── Staff/
+│       └── Dashboard/StaffDashboardScreen.tsx
+│
+├── services/
+│   ├── firebase/firestoreService.ts  ← Firestore CRUD operations
+│   └── local/mmkvStorage.ts          ← MMKV local storage
+│
+├── theme/
+│   ├── colors.ts      ← All color tokens
+│   ├── typography.ts  ← Font sizes, weights, spacing, radius
+│   └── index.ts       ← Barrel export
+│
+├── types/index.ts     ← All TypeScript interfaces + SCREEN_NAMES
+│
+└── utils/
+    ├── dateUtils.ts   ← Date formatting helpers
+    └── helpers.ts     ← Currency, WhatsApp share, join code gen
 ```
 
-## Step 2: Build and run your app
+---
 
-With Metro running, open a new terminal window/pane from the root of your React Native project, and use one of the following commands to build and run your Android or iOS app:
+## Install
 
-### Android
+```bash
+npm install
+cd ios && pod install  # iOS only
+```
 
-```sh
-# Using npm
+---
+
+## Firebase Setup
+
+1. Create Firebase project → https://console.firebase.google.com
+2. Enable **Authentication** → Sign-in method → **Email/Password**
+3. Enable **Firestore Database**
+4. Download `google-services.json` → place in `android/app/`
+5. Download `GoogleService-Info.plist` → place in `ios/ContractorApp/`
+
+---
+
+## How Join Code Works
+
+```
+Owner adds staff member
+  → 6-digit unique code generated (e.g. 482917)
+  → Stored in Firestore under staff.joinCode
+
+Staff opens app → "Join with Code"
+  → Enters their phone + code + sets password
+  → App finds staff record by code + verifies phone matches
+  → Staff logged in → sees their own attendance & salary
+```
+
+---
+
+## Run
+
+```bash
+# Android
 npm run android
 
-# OR using Yarn
-yarn android
-```
-
-### iOS
-
-For iOS, remember to install CocoaPods dependencies (this only needs to be run on first clone or after updating native deps).
-
-The first time you create a new project, run the Ruby bundler to install CocoaPods itself:
-
-```sh
-bundle install
-```
-
-Then, and every time you update your native dependencies, run:
-
-```sh
-bundle exec pod install
-```
-
-For more information, please visit [CocoaPods Getting Started guide](https://guides.cocoapods.org/using/getting-started.html).
-
-```sh
-# Using npm
+# iOS
 npm run ios
-
-# OR using Yarn
-yarn ios
 ```
 
-If everything is set up correctly, you should see your new app running in the Android Emulator, iOS Simulator, or your connected device.
+---
 
-This is one way to run your app — you can also build it directly from Android Studio or Xcode.
+## Key Features
 
-## Step 3: Modify your app
-
-Now that you have successfully run the app, let's make changes!
-
-Open `App.tsx` in your text editor of choice and make some changes. When you save, your app will automatically update and reflect these changes — this is powered by [Fast Refresh](https://reactnative.dev/docs/fast-refresh).
-
-When you want to forcefully reload, for example to reset the state of your app, you can perform a full reload:
-
-- **Android**: Press the <kbd>R</kbd> key twice or select **"Reload"** from the **Dev Menu**, accessed via <kbd>Ctrl</kbd> + <kbd>M</kbd> (Windows/Linux) or <kbd>Cmd ⌘</kbd> + <kbd>M</kbd> (macOS).
-- **iOS**: Press <kbd>R</kbd> in iOS Simulator.
-
-## Congratulations! :tada:
-
-You've successfully run and modified your React Native App. :partying_face:
-
-### Now what?
-
-- If you want to add this new React Native code to an existing application, check out the [Integration guide](https://reactnative.dev/docs/integration-with-existing-apps).
-- If you're curious to learn more about React Native, check out the [docs](https://reactnative.dev/docs/getting-started).
-
-# Troubleshooting
-
-If you're having issues getting the above steps to work, see the [Troubleshooting](https://reactnative.dev/docs/troubleshooting) page.
-
-# Learn More
-
-To learn more about React Native, take a look at the following resources:
-
-- [React Native Website](https://reactnative.dev) - learn more about React Native.
-- [Getting Started](https://reactnative.dev/docs/environment-setup) - an **overview** of React Native and how setup your environment.
-- [Learn the Basics](https://reactnative.dev/docs/getting-started) - a **guided tour** of the React Native **basics**.
-- [Blog](https://reactnative.dev/blog) - read the latest official React Native **Blog** posts.
-- [`@facebook/react-native`](https://github.com/facebook/react-native) - the Open Source; GitHub **repository** for React Native.
+- ✅ Owner registers, adds Labour/Mistri with 6-digit code
+- ✅ Staff joins with code — sees their own data only
+- ✅ Daily attendance marking (Present/Absent/Half Day/Holiday)
+- ✅ Weekly salary calculation
+- ✅ WhatsApp/SMS share weekly report
+- ✅ Offline support via MMKV (pending sync queue)
+- ✅ Dynamic bottom tabs per role (Owner 5 tabs, Staff 4 tabs)
+- ✅ Firebase Firestore backend
+- ✅ Session restore on app restart

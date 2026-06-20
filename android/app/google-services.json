@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1066500310494",
+    "project_id": "fieldbook-10",
+    "storage_bucket": "fieldbook-10.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1066500310494:android:8c572bab1366f7d70b894f",
+        "android_client_info": {
+          "package_name": "com.fieldbook"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDypv2IvaoQslUug0072sha6QABQtTDLnQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

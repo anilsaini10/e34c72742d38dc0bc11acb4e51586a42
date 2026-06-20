@@ -1,45 +1,31 @@
-/**
- * Sample React Native App
- * https://github.com/facebook/react-native
- *
- * @format
- */
+import './src/i18n';
+import React, { useEffect } from 'react';
+import { Provider } from 'react-redux';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { store } from './src/redux/store';
+import AppNavigator from './src/navigation/AppNavigator';
+import { AuthLocalStorage } from './src/services/local/mmkvStorage';
+import { loginSuccess } from './src/redux/slices/authSlice';
 
-import { NewAppScreen } from '@react-native/new-app-screen';
-import { StatusBar, StyleSheet, useColorScheme, View } from 'react-native';
-import {
-  SafeAreaProvider,
-  useSafeAreaInsets,
-} from 'react-native-safe-area-context';
+// ── Restore session on app start ──────────────────────────────
+const AppWithSession = () => {
+  useEffect(() => {
+    const user = AuthLocalStorage?.getUser();
+    const role = AuthLocalStorage?.getRole();
+    if (user && role && AuthLocalStorage.isLoggedIn()) {
+      store.dispatch(loginSuccess(user as any));
+    }
+  }, []);
 
-function App() {
-  const isDarkMode = useColorScheme() === 'dark';
+  return <AppNavigator />;
+};
 
-  return (
+const App = () => (
+  <Provider store={store}>
     <SafeAreaProvider>
-      <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} />
-      <AppContent />
+      <AppWithSession />
     </SafeAreaProvider>
-  );
-}
-
-function AppContent() {
-  const safeAreaInsets = useSafeAreaInsets();
-
-  return (
-    <View style={styles.container}>
-      <NewAppScreen
-        templateFileName="App.tsx"
-        safeAreaInsets={safeAreaInsets}
-      />
-    </View>
-  );
-}
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-});
+  </Provider>
+);
 
 export default App;
