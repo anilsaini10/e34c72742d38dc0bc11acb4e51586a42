@@ -129,6 +129,7 @@ export const SCREEN_NAMES = {
   Sites:           'Sites',
   AddSite:         'AddSite',
   OwnerProfile:    'OwnerProfile',
+  EditMember:      'EditMember',
 
   // Staff
   StaffDashboard:  'StaffDashboard',
@@ -156,6 +157,7 @@ export type OwnerStackParamList = {
   [SCREEN_NAMES.Sites]:          undefined;
   [SCREEN_NAMES.AddSite]:        undefined;
   [SCREEN_NAMES.OwnerProfile]:   undefined;
+  [SCREEN_NAMES.EditMember]:     { memberId: string };
 };
 
 export type StaffStackParamList = {

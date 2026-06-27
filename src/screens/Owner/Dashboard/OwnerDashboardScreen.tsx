@@ -32,7 +32,7 @@ const OwnerDashboardScreen = ({ navigation }: any) => {
     { icon: '➕', label: 'Add Member',       screen: SCREEN_NAMES.AddMember,      color: COLORS.primary    },
     { icon: '📋', label: 'Mark Attendance',  screen: SCREEN_NAMES.MarkAttendance, color: COLORS.accent     },
     { icon: '💰', label: 'Salary Report',    screen: SCREEN_NAMES.SalaryReport,   color: COLORS.success    },
-    { icon: '🏗️', label: 'Manage Sites',    screen: SCREEN_NAMES.Sites,          color: COLORS.primaryDark },
+    // { icon: '🏗️', label: 'Manage Sites',    screen: SCREEN_NAMES.Sites,          color: COLORS.primaryDark },
   ];
 
   return (

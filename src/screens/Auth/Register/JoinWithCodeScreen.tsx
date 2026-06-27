@@ -7,6 +7,7 @@ import LinearGradient from 'react-native-linear-gradient';
 import { useAppDispatch, useAppSelector, selectAuthLoading, selectAuthError } from '../../../redux/hooks';
 import { joinWithCodeRequest, clearError } from '../../../redux/slices/authSlice';
 import { COLORS, SPACING, RADIUS, typography, FONT_SIZE } from '../../../theme';
+import VectorIcons from '../../../assets/VectorIcons';
 import AppInput from '../../../components/common/AppInput';
 import GradientButton from '../../../components/common/GradientButton';
 import AppModal from '../../../components/common/AppModal';
@@ -48,7 +49,7 @@ const JoinWithCodeScreen = ({ navigation }: any) => {
             style={styles.header}
           >
             <TouchableOpacity onPress={() => navigation.goBack()} style={{ marginBottom: SPACING.sm }}>
-              <Text style={{ color: COLORS.headerSubtext, fontSize: 24 }}>←</Text>
+              <VectorIcons.AntDesignIcon name="arrowleft" size={20} color={COLORS.textWhite} />
             </TouchableOpacity>
             <Text style={[typography.h3, { color: COLORS.textWhite }]}>Join with Code</Text>
             <Text style={[typography.bodySmall, { color: COLORS.headerSubtext }]}>

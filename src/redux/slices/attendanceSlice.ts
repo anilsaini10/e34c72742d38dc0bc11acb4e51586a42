@@ -21,7 +21,7 @@ const attendanceSlice = createSlice({
   name: 'attendance',
   initialState,
   reducers: {
-    fetchAttendanceRequest:   (state, _action: PayloadAction<{ startDate: string; endDate: string }>) => {
+    fetchAttendanceRequest:   (state, _action: PayloadAction<{ ownerId: string; startDate: string; endDate: string }>) => {
       state.loading = true;
       state.error   = null;
     },
@@ -33,7 +33,8 @@ const attendanceSlice = createSlice({
       state.loading = false;
       state.error   = action.payload;
     },
-    markAttendanceRequest:    (state, _action: PayloadAction<any>) => { state.loading = true; },
+    markAttendanceRequest:    (state, _action: PayloadAction<any>) => { state.loading = true; state.error = null; },
+    markAttendanceFailure:    (state, action: PayloadAction<string>) => { state.loading = false; state.error = action.payload; },
     markAttendanceSuccess:    (state, action: PayloadAction<AttendanceRecord[]>) => {
       action.payload.forEach(record => {
         const idx = state.records.findIndex(r => r.id === record.id);
@@ -55,7 +56,7 @@ const attendanceSlice = createSlice({
 
 export const {
   fetchAttendanceRequest, fetchAttendanceSuccess, fetchAttendanceFailure,
-  markAttendanceRequest, markAttendanceSuccess,
+  markAttendanceRequest, markAttendanceSuccess, markAttendanceFailure,
   addPendingRecord, clearPendingSync, setTodayRecords,
 } = attendanceSlice.actions;
 

@@ -53,7 +53,7 @@ export const PendingStorage = {
     try { return JSON.parse(data); } catch { return []; }
   },
 
-  clear: (): void => pendingStorage.delete('queue'),
+  clear: (): void => { pendingStorage.remove('queue'); },
 
   count: (): number => PendingStorage.getAll().length,
 };
@@ -70,12 +70,12 @@ export const CacheStorage = {
     if (!data) return null;
     try {
       const { value, expiry } = JSON.parse(data);
-      if (Date.now() > expiry) { cacheStorage.delete(key); return null; }
+      if (Date.now() > expiry) { cacheStorage.remove(key); return null; }
       return value as T;
     } catch { return null; }
   },
 
-  delete: (key: string): void => cacheStorage.delete(key),
+  delete: (key: string): void => { cacheStorage.remove(key); },
   clearAll: (): void => cacheStorage.clearAll(),
 };
 

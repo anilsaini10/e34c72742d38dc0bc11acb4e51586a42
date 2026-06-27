@@ -15,9 +15,14 @@ import AddMemberScreen       from '../screens/Owner/AddMember/AddMemberScreen';
 import MarkAttendanceScreen  from '../screens/Owner/Attendance/MarkAttendanceScreen';
 import SalaryReportScreen    from '../screens/Owner/Salary/SalaryReportScreen';
 import StaffDashboardScreen  from '../screens/Staff/Dashboard/StaffDashboardScreen';
+import MemberDetailScreen  from '../screens/Owner/MemberDetail';
+import EditMemberScreen    from '../screens/Owner/MemberDetail/EditMemberDetails';
+import OwnerProfileScreen   from '../screens/Owner/Profile';
+import MyAttendanceScreen  from '../screens/Staff/Attendance';
+import MySalaryScreen      from '../screens/Staff/Salary';
+import StaffProfileScreen  from '../screens/Staff/Profile';
 import {
-  AttendanceListScreen, SitesScreen, OwnerProfileScreen, MemberDetailScreen,
-  MyAttendanceScreen, MySalaryScreen, StaffProfileScreen,
+  AttendanceListScreen, SitesScreen,
 } from '../screens/placeholders';
 
 const Stack      = createNativeStackNavigator();
@@ -55,6 +60,7 @@ const OwnerStack = () => {
         <Stack.Screen name={SCREEN_NAMES.OwnerProfile}   component={OwnerProfileScreen}    options={NO_ANIM} />
         <Stack.Screen name={SCREEN_NAMES.AddMember}      component={AddMemberScreen}       options={NO_HEADER} />
         <Stack.Screen name={SCREEN_NAMES.MemberDetail}   component={MemberDetailScreen}    options={NO_HEADER} />
+        <Stack.Screen name={SCREEN_NAMES.EditMember}    component={EditMemberScreen}       options={NO_HEADER} />
         <Stack.Screen name={SCREEN_NAMES.AttendanceList} component={AttendanceListScreen}  options={NO_HEADER} />
       </Stack.Navigator>
       {OWNER_TAB_SET.has(active) && <BottomTabBar tabs={OWNER_TABS} activeRoute={active} />}

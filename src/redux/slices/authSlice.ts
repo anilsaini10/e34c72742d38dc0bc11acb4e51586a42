@@ -58,9 +58,28 @@ const authSlice = createSlice({
     logoutRequest: (state) => { state.loading = true; },
     logoutSuccess: ()      => ({ ...initialState }),
 
-    // Update user
+    // Update user (local patch)
     updateUser: (state, action: PayloadAction<Partial<Owner | StaffMember>>) => {
       if (state.user) state.user = { ...state.user, ...action.payload } as any;
+    },
+
+    // Update owner profile (name / email / address / companyName / phone)
+    updateProfileRequest: (state, _action: PayloadAction<{
+      updates:   Partial<Owner>;
+      oldPhone:  string;
+      newPhone?: string;
+      password?: string;
+    }>) => {
+      state.loading = true;
+      state.error   = null;
+    },
+    updateProfileSuccess: (state, action: PayloadAction<Owner>) => {
+      state.user    = action.payload;
+      state.loading = false;
+    },
+    updateProfileFailure: (state, action: PayloadAction<string>) => {
+      state.loading = false;
+      state.error   = action.payload;
     },
 
     setLoading: (state, action: PayloadAction<boolean>) => {
@@ -80,6 +99,7 @@ export const {
   joinWithCodeRequest, joinWithCodeSuccess,
   logoutRequest, logoutSuccess,
   updateUser, setLoading, setError, clearError,
+  updateProfileRequest, updateProfileSuccess, updateProfileFailure,
 } = authSlice.actions;
 
 export default authSlice.reducer;

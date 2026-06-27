@@ -7,6 +7,7 @@ import LinearGradient from 'react-native-linear-gradient';
 import { useAppDispatch, useAppSelector, selectAuthLoading, selectAuthError } from '../../../redux/hooks';
 import { registerOwnerRequest, clearError } from '../../../redux/slices/authSlice';
 import { COLORS, SPACING, RADIUS, typography } from '../../../theme';
+import VectorIcons from '../../../assets/VectorIcons';
 import AppInput from '../../../components/common/AppInput';
 import GradientButton from '../../../components/common/GradientButton';
 import AppModal from '../../../components/common/AppModal';
@@ -50,7 +51,7 @@ const RegisterScreen = ({ navigation }: any) => {
             style={styles.header}
           >
             <TouchableOpacity onPress={() => navigation.goBack()} style={styles.back}>
-              <Text style={{ color: COLORS.headerSubtext, fontSize: 24 }}>←</Text>
+              <VectorIcons.AntDesignIcon name="arrowleft" size={20} color={COLORS.textWhite} />
             </TouchableOpacity>
             <Text style={[typography.h3, { color: COLORS.textWhite }]}>Create Account</Text>
             <Text style={[typography.bodySmall, { color: COLORS.headerSubtext }]}>
