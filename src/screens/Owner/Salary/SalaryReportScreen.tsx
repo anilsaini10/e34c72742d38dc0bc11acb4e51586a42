@@ -9,6 +9,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import LinearGradient from 'react-native-linear-gradient';
 import { addDays, parseISO, format, getDay } from 'date-fns';
 import RNShare from 'react-native-share';
+import { generatePDF } from 'react-native-html-to-pdf';
 import {
   useAppSelector, useAppDispatch,
   selectStaffList, selectCurrentUser,
@@ -207,16 +208,6 @@ const STATUS_COLOR: Record<DayStatus, string> = {
   future:     '#ccc',
 };
 
-// Unicode-safe base64 encode (handles ₹ and other multi-byte chars)
-const toBase64 = (str: string): string => {
-  const g = globalThis as any;
-  try {
-    return g.btoa(g.unescape(encodeURIComponent(str)));
-  } catch {
-    return g.btoa(str.replace(/[^\x00-\x7F]/g, '?'));
-  }
-};
-
 // ─────────────────────────────────────────────────────────────
 // Screen
 // ─────────────────────────────────────────────────────────────
@@ -302,18 +293,19 @@ const SalaryReportScreen = () => {
       Alert.alert('Error', 'No staff selected');
       return;
     }
-    const dayRows = buildDayRows(target.staffId, records, weekDays, today, staff as StaffMember[]);
-    const html    = buildHtmlSlip(target, weekLabel, owner?.name ?? 'Owner', dayRows);
-    // console.log('htmls => ', html)
+    const dayRows  = buildDayRows(target.staffId, records, weekDays, today, staff as StaffMember[]);
+    const html     = buildHtmlSlip(target, weekLabel, owner?.name ?? 'Owner', dayRows);
+    const filename = `salary_${target.staffName.replace(/\s+/g, '_')}_${weekStart}`;
     try {
       setSharing(true);
-      const b64      = toBase64(html);
-      const filename = `salary_${target.staffName.replace(/\s+/g, '_')}_${weekStart}`;
+      // No directory → saves to cacheDir (never null, covered by RNShare FileProvider)
+      const pdf = await generatePDF({ html, fileName: filename });
+      if (!pdf.filePath) throw new Error('PDF generation failed');
       await RNShare.open({
         title:        `Salary Slip — ${target.staffName}`,
-        url:          `data:text/html;base64,${b64}`,
-        type:         'text/html',
-        filename,
+        url:          `file://${pdf.filePath}`,
+        type:         'application/pdf',
+        filename:     `${filename}.pdf`,
         failOnCancel: false,
       });
     } catch (err: any) {
