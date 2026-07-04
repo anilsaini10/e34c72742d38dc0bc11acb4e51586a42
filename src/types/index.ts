@@ -95,6 +95,7 @@ export interface SalarySummary {
   presentDays:    number;
   absentDays:     number;
   halfDays:       number;
+  extraDays:      number;   // 1.5x days (holiday / extra hours)
   dailyWage:      number;
   totalAmount:    number;
   deductions:     number;
@@ -128,6 +129,7 @@ export const SCREEN_NAMES = {
   SalaryReport:    'SalaryReport',
   Sites:           'Sites',
   AddSite:         'AddSite',
+  Teams:           'Teams',
   OwnerProfile:    'OwnerProfile',
   EditMember:      'EditMember',
 
@@ -156,6 +158,7 @@ export type OwnerStackParamList = {
   [SCREEN_NAMES.SalaryReport]:   { weekStart?: string };
   [SCREEN_NAMES.Sites]:          undefined;
   [SCREEN_NAMES.AddSite]:        undefined;
+  [SCREEN_NAMES.Teams]:          undefined;
   [SCREEN_NAMES.OwnerProfile]:   undefined;
   [SCREEN_NAMES.EditMember]:     { memberId: string };
 };

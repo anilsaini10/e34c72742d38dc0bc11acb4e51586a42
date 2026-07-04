@@ -4,6 +4,7 @@ const en = {
     attendance: 'Attendance',
     salary:     'Salary',
     sites:      'Sites',
+    teams:      'Teams',
     profile:    'Profile',
   },
   auth: {

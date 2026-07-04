@@ -78,7 +78,7 @@ const MyAttendanceScreen = () => {
   const halfCnt    = countOf('half_day');
   const absentCnt  = countOf('absent');
   const holidayCnt = countOf('holiday');
-  const monthSalary = calculateSalary(presentCnt, halfCnt, staff?.dailyWage ?? 0);
+  const monthSalary = calculateSalary(presentCnt, halfCnt, staff?.dailyWage ?? 0, 0, holidayCnt);
 
   const todayStr    = format(new Date(), 'yyyy-MM-dd');
   const todayStatus = attMap[todayStr] as AttendanceStatus | undefined;

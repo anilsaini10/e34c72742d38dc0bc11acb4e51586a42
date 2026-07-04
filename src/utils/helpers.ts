@@ -29,13 +29,17 @@ export const attendanceLabel = (status: AttendanceStatus): string => {
 };
 
 // ── Calculate salary ──────────────────────────────────────────
+// extraDays = holiday/1.5-day status → paid at 1.5× daily wage
 export const calculateSalary = (
   presentDays: number,
-  halfDays: number,
-  dailyWage: number,
+  halfDays:    number,
+  dailyWage:   number,
   deductions = 0,
+  extraDays  = 0,
 ): number => {
-  const earned = (presentDays * dailyWage) + (halfDays * dailyWage * 0.5);
+  const earned = (presentDays * dailyWage)
+               + (halfDays    * dailyWage * 0.5)
+               + (extraDays   * dailyWage * 1.5);
   return Math.max(0, earned - deductions);
 };
 

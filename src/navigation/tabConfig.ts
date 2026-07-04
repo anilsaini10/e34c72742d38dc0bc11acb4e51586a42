@@ -13,6 +13,7 @@ export const OWNER_TABS: TabConfig[] = [
   { key: 'attendance', screenName: SCREEN_NAMES.MarkAttendance, labelKey: 'tabs.attendance', icon: '📋' },
   { key: 'salary',     screenName: SCREEN_NAMES.SalaryReport,   labelKey: 'tabs.salary',     icon: '💰' },
   // { key: 'sites',      screenName: SCREEN_NAMES.Sites,          labelKey: 'tabs.sites',      icon: '🏗️' },
+  { key: 'teams',      screenName: SCREEN_NAMES.Teams,          labelKey: 'tabs.teams',      icon: '👥' },
   { key: 'profile',    screenName: SCREEN_NAMES.OwnerProfile,   labelKey: 'tabs.profile',    icon: '👤' },
 ];
 

@@ -17,10 +17,11 @@ import {
 } from '../../../redux/hooks';
 import { fetchAttendanceRequest } from '../../../redux/slices/attendanceSlice';
 import { fetchStaffRequest } from '../../../redux/slices/staffSlice';
-import { Owner, SalarySummary, AttendanceRecord, StaffMember } from '../../../types';
+import { Owner, SalarySummary, AttendanceRecord, StaffMember, SCREEN_NAMES } from '../../../types';
 import { COLORS, FONT_SIZE, FONT_WEIGHT, SPACING, RADIUS, typography } from '../../../theme';
 import { DateUtils } from '../../../utils/dateUtils';
 import { formatCurrencyFull, calculateSalary } from '../../../utils/helpers';
+import VectorIcons from '../../../assets/VectorIcons';
 
 // ─────────────────────────────────────────────────────────────
 // Types
@@ -28,6 +29,14 @@ import { formatCurrencyFull, calculateSalary } from '../../../utils/helpers';
 interface WeeklySummary extends SalarySummary {
   unmarkedDays: number;
 }
+
+const STAFF_TYPE_COLOR: Record<string, { color: string; bg: string }> = {
+  labour:  { color: COLORS.staffLabourColor, bg: COLORS.staffLabourBg },
+  mistri:  { color: COLORS.staffMistriColor, bg: COLORS.staffMistriBg },
+  default: { color: COLORS.tableHeaderText,  bg: COLORS.tableHeaderBg },
+};
+const staffTypeStyle = (t: string) =>
+  STAFF_TYPE_COLOR[t?.toLowerCase()] ?? STAFF_TYPE_COLOR.default;
 
 // ─────────────────────────────────────────────────────────────
 // Share helpers
@@ -50,10 +59,11 @@ const buildTextSlip = (
     '─'.repeat(28),
     `✅ Present  : ${s.presentDays} day${s.presentDays !== 1 ? 's' : ''}`,
     `🌗 Half Day : ${s.halfDays} day${s.halfDays !== 1 ? 's' : ''}`,
+    ...(((s.extraDays ?? 0) > 0) ? [`⭐ 1.5 Day  : ${s.extraDays} day${(s.extraDays ?? 0) !== 1 ? 's' : ''}`] : []),
     `❌ Absent   : ${s.absentDays} day${s.absentDays !== 1 ? 's' : ''}`,
     '─'.repeat(28),
     `💵 Daily Wage: Rs.${s.dailyWage}/day`,
-    `   Formula  : (${s.presentDays}x${s.dailyWage}) + (${s.halfDays}x${s.dailyWage / 2})`,
+    `   Formula  : (${s.presentDays}x${s.dailyWage}) + (${s.halfDays}x${s.dailyWage / 2})${(s.extraDays ?? 0) > 0 ? ` + (${s.extraDays}x${(s.dailyWage * 1.5).toFixed(0)})` : ''}`,
     `   Net Pay  : Rs.${s.netAmount.toLocaleString('en-IN')}`,
     '─'.repeat(28),
     `Issued by: ${ownerName}`,
@@ -86,11 +96,11 @@ const buildHtmlSlip = (
   .row:last-child{border-bottom:none}
   .rl{color:#666;font-size:13px}
   .rv{font-weight:600;font-size:13px;color:#111}
-  .stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:16px}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:8px;margin-bottom:16px}
   .stat{background:#f9f9f9;border-radius:10px;border:1px solid #e8e8e8;padding:12px;text-align:center}
   .stat-n{font-size:24px;font-weight:bold}
   .stat-l{font-size:10px;color:#888;margin-top:2px;text-transform:uppercase;letter-spacing:.5px}
-  .present{color:#2ec4b6}.absent{color:#e63946}.half{color:#f5a623}
+  .present{color:#2ec4b6}.absent{color:#e63946}.half{color:#f5a623}.extra{color:#7c3aed}
   .total-card{background:linear-gradient(135deg,#e8f5ee,#d0eddb);border-radius:12px;padding:20px;text-align:center;border:1px solid #b5d9bf}
   .total-lbl{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:#2d6b44;margin-bottom:6px}
   .total-amt{font-size:32px;font-weight:bold;color:#1a6b3c}
@@ -127,6 +137,7 @@ const buildHtmlSlip = (
       <div class="stats">
         <div class="stat"><div class="stat-n present">${s.presentDays}</div><div class="stat-l">Present</div></div>
         <div class="stat"><div class="stat-n half">${s.halfDays}</div><div class="stat-l">Half Day</div></div>
+        ${(s.extraDays ?? 0) > 0 ? `<div class="stat"><div class="stat-n extra">${s.extraDays}</div><div class="stat-l">1.5 Day</div></div>` : ''}
         <div class="stat"><div class="stat-n absent">${s.absentDays}</div><div class="stat-l">Absent</div></div>
       </div>
     </div>
@@ -135,7 +146,7 @@ const buildHtmlSlip = (
       <div class="total-card">
         <div class="total-lbl">Net Payable</div>
         <div class="total-amt">Rs.${s.netAmount.toLocaleString('en-IN')}</div>
-        <div class="formula">(${s.presentDays} x Rs.${s.dailyWage}) + (${s.halfDays} x Rs.${s.dailyWage / 2})</div>
+        <div class="formula">(${s.presentDays} x Rs.${s.dailyWage}) + (${s.halfDays} x Rs.${s.dailyWage / 2})${(s.extraDays ?? 0) > 0 ? ` + (${s.extraDays} x Rs.${(s.dailyWage * 1.5).toFixed(0)})` : ''}</div>
       </div>
     </div>
   </div>
@@ -199,19 +210,19 @@ const STATUS_EMOJI: Record<DayStatus, string> = {
 };
 
 const STATUS_COLOR: Record<DayStatus, string> = {
-  present:    '#2ec4b6',
-  half_day:   '#f5a623',
-  absent:     '#e63946',
-  holiday:    '#9c27b0',
-  weekly_off: '#6c757d',
-  not_marked: '#aaa',
-  future:     '#ccc',
+  present:    COLORS.statusPresent,
+  half_day:   COLORS.statusHalfDay,
+  absent:     COLORS.statusAbsent,
+  holiday:    COLORS.statusExtra,
+  weekly_off: COLORS.statusWeeklyOff,
+  not_marked: COLORS.statusNotMarked,
+  future:     COLORS.statusFuture,
 };
 
 // ─────────────────────────────────────────────────────────────
 // Screen
 // ─────────────────────────────────────────────────────────────
-const SalaryReportScreen = () => {
+const SalaryReportScreen = ({ navigation }: any) => {
   const dispatch = useAppDispatch();
   const owner    = useAppSelector(selectCurrentUser) as Owner;
   const staff    = useAppSelector(selectStaffList);
@@ -254,16 +265,17 @@ const SalaryReportScreen = () => {
   const pastDays = weekDays.filter(d => d <= today);
 
   const summaries: WeeklySummary[] = staff.map(member => {
-    const mr          = records.filter(r => r.staffId === member.id);
-    const presentDays = mr.filter(r => r.status === 'present').length;
-    const halfDays    = mr.filter(r => r.status === 'half_day').length;
-    const absentDays  = mr.filter(r => r.status === 'absent').length;
-    const marked      = new Set(mr.map(r => r.date));
+    const mr           = records.filter(r => r.staffId === member.id);
+    const presentDays  = mr.filter(r => r.status === 'present').length;
+    const halfDays     = mr.filter(r => r.status === 'half_day').length;
+    const absentDays   = mr.filter(r => r.status === 'absent').length;
+    const extraDays    = mr.filter(r => r.status === 'holiday').length;
+    const marked       = new Set(mr.map(r => r.date));
     const unmarkedDays = pastDays.filter(d => !marked.has(d)).length;
-    const netAmount   = calculateSalary(presentDays, halfDays, member.dailyWage);
+    const netAmount    = calculateSalary(presentDays, halfDays, member.dailyWage, 0, extraDays);
     return {
       staffId: member.id, staffName: member.name, staffType: member.staffType,
-      weekStart, weekEnd, presentDays, absentDays, halfDays, unmarkedDays,
+      weekStart, weekEnd, presentDays, absentDays, halfDays, extraDays, unmarkedDays,
       dailyWage: member.dailyWage, totalAmount: netAmount,
       deductions: 0, netAmount, isPaid: false,
     };
@@ -378,80 +390,84 @@ const SalaryReportScreen = () => {
             <Text style={typography.bodySmall}>{'Add members from the Dashboard'}</Text>
           </View>
         ) : (
-          summaries.map(s => (
-            <View key={s.staffId} style={styles.salaryCard}>
-
-              {/* Card header */}
-              <View style={styles.cardTop}>
-                <View style={styles.avatar}>
-                  <Text style={styles.avatarTxt}>{s.staffName.charAt(0).toUpperCase()}</Text>
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.staffName}>{s.staffName}</Text>
-                  <Text style={typography.caption}>{s.staffType}{' · ₹'}{s.dailyWage}{'/day'}</Text>
-                </View>
-                <View style={styles.cardRight}>
-                  <Text style={styles.amount}>{formatCurrencyFull(s.netAmount)}</Text>
-                  <Text style={styles.amountLabel}>{'net payable'}</Text>
-                  {/* Per-card share button */}
-                  <TouchableOpacity
-                    style={styles.shareIconBtn}
-                    onPress={() => setShareTarget(s)}
-                    activeOpacity={0.75}
-                  >
-                    <Text style={styles.shareIconTxt}>{'📤'}</Text>
-                  </TouchableOpacity>
-                </View>
+          <View style={styles.table}>
+            {/* Header row */}
+            <View style={[styles.tRow, styles.tHRow]}>
+              <View style={[styles.tCell, styles.tcName, styles.tHCell]}>
+                <Text style={styles.tTh}>{'Name'}</Text>
               </View>
-
-              {/* Attendance breakdown */}
-              <View style={styles.breakdown}>
-                <View style={styles.bdItem}>
-                  <Text style={styles.bdIcon}>{'✅'}</Text>
-                  <Text style={styles.bdN}>{s.presentDays}</Text>
-                  <Text style={styles.bdL}>{'Present'}</Text>
-                </View>
-                <View style={styles.bdDivider} />
-                <View style={styles.bdItem}>
-                  <Text style={styles.bdIcon}>{'🌗'}</Text>
-                  <Text style={styles.bdN}>{s.halfDays}</Text>
-                  <Text style={styles.bdL}>{'Half Day'}</Text>
-                </View>
-                <View style={styles.bdDivider} />
-                <View style={styles.bdItem}>
-                  <Text style={styles.bdIcon}>{'❌'}</Text>
-                  <Text style={styles.bdN}>{s.absentDays}</Text>
-                  <Text style={styles.bdL}>{'Absent'}</Text>
-                </View>
-                {s.unmarkedDays > 0 && (
-                  <>
-                    <View style={styles.bdDivider} />
-                    <View style={styles.bdItem}>
-                      <Text style={styles.bdIcon}>{'⏳'}</Text>
-                      <Text style={[styles.bdN, { color: COLORS.textMuted }]}>{s.unmarkedDays}</Text>
-                      <Text style={styles.bdL}>{'Unmarked'}</Text>
-                    </View>
-                  </>
-                )}
+              <View style={[styles.tCell, styles.tcDays, styles.tHCell]}>
+                <Text style={styles.tTh}>{'Working\nDays'}</Text>
               </View>
-
-              {/* Salary formula */}
-              <View style={styles.formula}>
-                <Text style={styles.formulaTxt}>
-                  {'('}
-                  {s.presentDays}
-                  {' × ₹'}
-                  {s.dailyWage}
-                  {') + ('}
-                  {s.halfDays}
-                  {' × ₹'}
-                  {s.dailyWage / 2}
-                  {') = '}
-                  {formatCurrencyFull(s.netAmount)}
-                </Text>
+              <View style={[styles.tCell, styles.tcType, styles.tHCell]}>
+                <Text style={styles.tTh}>{'Type'}</Text>
+              </View>
+              <View style={[styles.tCell, styles.tcAmt, styles.tHCell]}>
+                <Text style={styles.tTh}>{'Amount'}</Text>
+              </View>
+              <View style={[styles.tCell, styles.tcShare, styles.tHCell, styles.tLastCell]}>
+                <Text style={styles.tTh}>{'Share'}</Text>
               </View>
             </View>
-          ))
+
+            {summaries.map((s, i) => {
+              const ts = staffTypeStyle(s.staffType);
+              const totalDays = s.presentDays + s.halfDays * 0.5 + (s.extraDays ?? 0) * 1.5;
+              const daysStr   = totalDays % 1 === 0 ? `${totalDays}` : totalDays.toFixed(1);
+              return (
+                <TouchableOpacity
+                  key={s.staffId}
+                  style={[styles.tRow, i % 2 === 1 && styles.tRowAlt, i === summaries.length - 1 && styles.tLastRow]}
+                  onPress={() => navigation.navigate(SCREEN_NAMES.MemberDetail, { memberId: s.staffId })}
+                  activeOpacity={0.7}
+                >
+                  {/* Name + wage */}
+                  <View style={[styles.tCell, styles.tcName]}>
+                    <View style={styles.tNameWrap}>
+                      {/* <View style={[styles.tAvatar, { backgroundColor: ts.color }]}>
+                        <Text style={styles.tAvatarTxt}>{s.staffName.charAt(0).toUpperCase()}</Text>
+                      </View> */}
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.tNameTxt} numberOfLines={1}>{s.staffName}</Text>
+                        <Text style={styles.tWageTxt}>{'₹'}{s.dailyWage}{'/d'}</Text>
+                      </View>
+                    </View>
+                  </View>
+
+                  {/* Total Working Days */}
+                  <View style={[styles.tCell, styles.tcDays]}>
+                    <Text style={styles.tAmtTxt}>{daysStr}</Text>
+                    <Text style={styles.tDaysL}>{'days'}</Text>
+                  </View>
+
+                  {/* Type */}
+                  <View style={[styles.tCell, styles.tcType]}>
+                    <Text style={styles.tTypeTxt}>
+                      {s.staffType.charAt(0).toUpperCase() + s.staffType.slice(1)}
+                    </Text>
+                  </View>
+
+                  {/* Net amount */}
+                  <View style={[styles.tCell, styles.tcAmt]}>
+                    <Text style={styles.tAmtTxt}>{formatCurrencyFull(s.netAmount)}</Text>
+                    <Text style={styles.tAmtSub}>{'net'}</Text>
+                  </View>
+
+                  {/* Share button — elevated */}
+                  <View style={[styles.tCell, styles.tcShare, styles.tLastCell]}>
+                    <TouchableOpacity
+                      style={styles.tShareBtn}
+                      onPress={() => setShareTarget(s)}
+                      activeOpacity={0.8}
+                    >
+                      <VectorIcons.FA name="share" size={10} color={COLORS.primary} />
+                      <Text style={styles.tShareBtnTxt}>{'Share'}</Text>
+                    </TouchableOpacity>
+                  </View>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
         )}
       </ScrollView>
 
@@ -494,7 +510,7 @@ const SalaryReportScreen = () => {
               disabled={sharing}
               activeOpacity={0.75}
             >
-              <View style={[styles.sheetOptionIcon, { backgroundColor: '#E8F5EE' }]}>
+              <View style={[styles.sheetOptionIcon, { backgroundColor: COLORS.primarySoft }]}>
                 <Text style={{ fontSize: 22 }}>{'📝'}</Text>
               </View>
               <View style={{ flex: 1 }}>
@@ -513,7 +529,7 @@ const SalaryReportScreen = () => {
               disabled={sharing}
               activeOpacity={0.75}
             >
-              <View style={[styles.sheetOptionIcon, { backgroundColor: '#FDECEA' }]}>
+              <View style={[styles.sheetOptionIcon, { backgroundColor: COLORS.errorBg }]}>
                 <Text style={{ fontSize: 22 }}>{'📄'}</Text>
               </View>
               <View style={{ flex: 1 }}>
@@ -569,36 +585,62 @@ const styles = StyleSheet.create({
   scrollContent: { padding: SPACING.base, paddingBottom: 40 },
   centerBox:     { alignItems: 'center', gap: SPACING.sm, paddingVertical: SPACING['3xl'] },
 
-  // ── Salary card ──────────────────────────────────────────────
-  salaryCard: {
-    backgroundColor: COLORS.cardBg, borderRadius: RADIUS.xl,
-    borderWidth: 0.5, borderColor: COLORS.cardBorder,
-    padding: SPACING.base, marginBottom: SPACING.md, gap: SPACING.sm,
+  // ── Salary table ─────────────────────────────────────────────
+  table: {
+    borderWidth: 1, borderColor: COLORS.tableBorder,
+    borderRadius: RADIUS.lg, overflow: 'hidden',
+    backgroundColor: COLORS.white,
   },
-  cardTop:  { flexDirection: 'row', alignItems: 'flex-start', gap: SPACING.md },
-  avatar:   { width: 42, height: 42, borderRadius: RADIUS.full, backgroundColor: COLORS.primary, alignItems: 'center', justifyContent: 'center' },
-  avatarTxt:{ fontSize: FONT_SIZE.base, fontWeight: FONT_WEIGHT.bold as any, color: COLORS.textWhite },
-  staffName:{ fontSize: FONT_SIZE.base, fontWeight: FONT_WEIGHT.semibold as any, color: COLORS.textPrimary },
+  tRow:    { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: COLORS.tableBorder },
+  tHRow:   { backgroundColor: COLORS.tableHeaderBg },
+  tRowAlt: { backgroundColor: COLORS.tableRowAlt },
+  tLastRow:{ borderBottomWidth: 0 },
 
-  cardRight:    { alignItems: 'flex-end', gap: 3 },
-  amount:       { fontSize: FONT_SIZE.lg, fontWeight: FONT_WEIGHT.bold as any, color: COLORS.primary },
-  amountLabel:  { fontSize: FONT_SIZE.xs, color: COLORS.textMuted },
-  shareIconBtn: { marginTop: 4, backgroundColor: COLORS.primarySoft, borderRadius: RADIUS.full, paddingHorizontal: 10, paddingVertical: 5, borderWidth: 0.5, borderColor: COLORS.primary },
-  shareIconTxt: { fontSize: 14 },
+  tCell: {
+    borderRightWidth: 1, borderRightColor: COLORS.tableBorder,
+    justifyContent: 'center', alignItems: 'center',
+    paddingVertical: 10, paddingHorizontal: 5,
+  },
+  tHCell:   { paddingVertical: 9 },
+  tLastCell:{ borderRightWidth: 0 },
 
-  breakdown: { flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.screenBg, borderRadius: RADIUS.md, padding: SPACING.sm },
-  bdItem:    { flex: 1, alignItems: 'center', gap: 2 },
-  bdDivider: { width: 0.5, height: 32, backgroundColor: COLORS.cardBorder },
-  bdIcon:    { fontSize: 14 },
-  bdN:       { fontSize: FONT_SIZE.lg, fontWeight: FONT_WEIGHT.bold as any, color: COLORS.textPrimary },
-  bdL:       { fontSize: 9, color: COLORS.textMuted },
+  tcName:  { flex: 1, alignItems: 'flex-start' },
+  tcDays:  { width: 64 },
+  tcType:  { width: 58 },
+  tcAmt:   { width: 72 },
+  tcShare: { width: 62 },
 
-  formula:    { backgroundColor: COLORS.primarySoft, borderRadius: RADIUS.sm, padding: SPACING.sm, alignItems: 'center' },
-  formulaTxt: { fontSize: FONT_SIZE.xs, color: COLORS.primary, fontWeight: FONT_WEIGHT.medium as any },
+  tTh: { fontSize: 10, fontWeight: FONT_WEIGHT.bold as any, color: COLORS.tableHeaderText, textAlign: 'center' },
+
+  tNameWrap: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 4 },
+  tAvatar:   { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
+  tAvatarTxt:{ fontSize: 11, fontWeight: FONT_WEIGHT.bold as any, color: COLORS.white },
+  tNameTxt:  { fontSize: 11, fontWeight: FONT_WEIGHT.semibold as any, color: COLORS.tablePrimaryText },
+  tWageTxt:  { fontSize: 9, color: COLORS.tableMutedText, marginTop: 1 },
+
+  tDaysL: { fontSize: 9, color: COLORS.tableMutedText, textAlign: 'center', marginTop: 1 },
+
+  tTypeTxt:  { fontSize: 9, fontWeight: FONT_WEIGHT.semibold as any, textAlign: 'center', color: COLORS.tablePrimaryText },
+
+  tAmtTxt: { fontSize: 11, fontWeight: FONT_WEIGHT.bold as any, color: COLORS.primary, textAlign: 'center' },
+  tAmtSub: { fontSize: 9, color: COLORS.tableSubMuted, textAlign: 'center', marginTop: 1 },
+
+  tShareBtn: {
+    backgroundColor: COLORS.btnGreyBg,
+    borderRadius: RADIUS.sm,
+    paddingVertical: 6, paddingHorizontal: 7,
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4,
+    elevation: 4,
+    shadowColor: COLORS.shadowDark,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.18,
+    shadowRadius: 3,
+  },
+  tShareBtnTxt: { fontSize: 9, fontWeight: FONT_WEIGHT.semibold as any, color: COLORS.primary },
 
   // ── Share bottom sheet ────────────────────────────────────────
   sheetOverlay: {
-    flex: 1, backgroundColor: 'rgba(0,0,0,0.45)',
+    flex: 1, backgroundColor: COLORS.modalOverlay,
     justifyContent: 'flex-end',
   },
   sheet: {
@@ -625,7 +667,9 @@ const styles = StyleSheet.create({
   sheetItemDivider:{ height: 0.5, backgroundColor: COLORS.divider, marginLeft: 72 },
 
   sheetOption: {
-    flexDirection: 'row', alignItems: 'center', gap: SPACING.md,
+    flexDirection: 'row', 
+    alignItems: 'center', 
+    gap: SPACING.md,
     paddingVertical: SPACING.md,
   },
   sheetOptionIcon: {

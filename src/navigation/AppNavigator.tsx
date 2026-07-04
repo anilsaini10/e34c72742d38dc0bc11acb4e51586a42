@@ -18,6 +18,7 @@ import StaffDashboardScreen  from '../screens/Staff/Dashboard/StaffDashboardScre
 import MemberDetailScreen  from '../screens/Owner/MemberDetail';
 import EditMemberScreen    from '../screens/Owner/MemberDetail/EditMemberDetails';
 import OwnerProfileScreen   from '../screens/Owner/Profile';
+import TeamsScreen          from '../screens/Owner/Teams';
 import MyAttendanceScreen  from '../screens/Staff/Attendance';
 import MySalaryScreen      from '../screens/Staff/Salary';
 import StaffProfileScreen  from '../screens/Staff/Profile';
@@ -57,6 +58,7 @@ const OwnerStack = () => {
         <Stack.Screen name={SCREEN_NAMES.MarkAttendance} component={MarkAttendanceScreen}  options={NO_ANIM} />
         <Stack.Screen name={SCREEN_NAMES.SalaryReport}   component={SalaryReportScreen}    options={NO_ANIM} />
         <Stack.Screen name={SCREEN_NAMES.Sites}          component={SitesScreen}           options={NO_ANIM} />
+        <Stack.Screen name={SCREEN_NAMES.Teams}          component={TeamsScreen}           options={NO_ANIM} />
         <Stack.Screen name={SCREEN_NAMES.OwnerProfile}   component={OwnerProfileScreen}    options={NO_ANIM} />
         <Stack.Screen name={SCREEN_NAMES.AddMember}      component={AddMemberScreen}       options={NO_HEADER} />
         <Stack.Screen name={SCREEN_NAMES.MemberDetail}   component={MemberDetailScreen}    options={NO_HEADER} />

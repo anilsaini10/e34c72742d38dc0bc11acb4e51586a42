@@ -19,6 +19,7 @@ import MaterialIcon   from 'react-native-vector-icons/MaterialIcons';
 import IonIcon        from 'react-native-vector-icons/Ionicons';
 import FA6Icon        from 'react-native-vector-icons/FontAwesome6';
 import FA5Icon        from 'react-native-vector-icons/FontAwesome5';
+import FAIcon         from 'react-native-vector-icons/FontAwesome';
 import FeatherIcon    from 'react-native-vector-icons/Feather';
 import AntDesignI      from 'react-native-vector-icons/AntDesign';
 import { COLORS } from '../theme';
@@ -63,8 +64,12 @@ const AntDesignIcon: React.FC<IconProps> = ({ name, size = 24, color = COLORS.bl
   <AntDesignI name={name} size={size} color={color} style={style} />
 );
 
+const FA: React.FC<IconProps> = ({ name, size = 24, color = COLORS.black, style }) => (
+  <FAIcon name={name} size={size} color={color} style={style} />
+);
+
 // ─── Export ───────────────────────────────────────────────────────────────────
 
-const VectorIcons = { Material, Ion, FA6, FA5, Feather, AntDesignIcon };
+const VectorIcons = { Material, Ion, FA6, FA5, FA, Feather, AntDesignIcon };
 
 export default VectorIcons;

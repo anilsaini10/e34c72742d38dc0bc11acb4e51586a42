@@ -4,6 +4,7 @@ const hi = {
     attendance: 'हाज़िरी',
     salary:     'वेतन',
     sites:      'साइट',
+    teams:      'टीम',
     profile:    'प्रोफ़ाइल',
   },
   auth: {

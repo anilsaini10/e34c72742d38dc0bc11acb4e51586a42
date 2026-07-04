@@ -70,6 +70,8 @@ export const COLORS = {
   buttonGhostText: '#1A6B3C',
   buttonDisabled: '#B5D9BF',
   buttonDisabledText: '#FFFFFF',
+  btnGrey:   '#64748B',   // slate grey — secondary/neutral action button text
+  btnGreyBg: '#E2E8F0',   // slate grey background for secondary buttons
 
   // ── Text ──────────────────────────────────────────────────
   textPrimary: '#0D2E18',
@@ -106,6 +108,36 @@ export const COLORS = {
   screenBg: '#F4FAF6',
   overlayBg: 'rgba(15,77,42,0.5)',
   shadowColor: '#0F4D2A',
+  shadowDark:  '#000000',
+  modalOverlay: 'rgba(0,0,0,0.45)',
+
+  // ── Table / List UI ───────────────────────────────────────
+  tableBorder:      '#d1d5db',
+  tableHeaderBg:    '#f3f4f6',
+  tableRowAlt:      '#f9fafb',
+  tableHeaderText:  '#374151',
+  tablePrimaryText: '#111827',
+  tableMutedText:   '#6b7280',
+  tableSubMuted:    '#9ca3af',
+
+  // ── Attendance Status (table / salary screen) ─────────────
+  statusPresent:   '#16a34a',
+  statusPresentBg: '#dcfce7',
+  statusHalfDay:   '#d97706',
+  statusHalfDayBg: '#fef3c7',
+  statusExtra:     '#7c3aed',   // 1.5 day / holiday extra hours
+  statusExtraBg:   '#ede9fe',
+  statusAbsent:    '#dc2626',
+  statusAbsentBg:  '#fee2e2',
+  statusWeeklyOff: '#6b7280',
+  statusNotMarked: '#9ca3af',
+  statusFuture:    '#d1d5db',
+
+  // ── Staff Type ────────────────────────────────────────────
+  staffLabourColor: '#1d4ed8',
+  staffLabourBg:    '#dbeafe',
+  staffMistriColor: '#7c3aed',
+  staffMistriBg:    '#ede9fe',
 
   // ── Stat cards ────────────────────────────────────────────
   statCardBg: 'rgba(255,255,255,0.15)',

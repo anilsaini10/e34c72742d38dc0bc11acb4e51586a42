@@ -138,7 +138,8 @@ const MemberDetailScreen = ({ navigation, route }: any) => {
   const presentDays = weekDays.filter(d => effectiveStatus(d) === 'present').length;
   const halfDays    = weekDays.filter(d => effectiveStatus(d) === 'half_day').length;
   const absentDays  = weekDays.filter(d => effectiveStatus(d) === 'absent').length;
-  const weekSalary  = calculateSalary(presentDays, halfDays, member.dailyWage);
+  const extraDays   = weekDays.filter(d => effectiveStatus(d) === 'holiday').length;
+  const weekSalary  = calculateSalary(presentDays, halfDays, member.dailyWage, 0, extraDays);
   const weeklyOffName = DAY_NAMES[member.weeklyOffDay] ?? 'Sunday';
 
   const handleShareCode = () => {

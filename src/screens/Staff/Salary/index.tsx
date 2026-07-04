@@ -91,7 +91,7 @@ const MySalaryScreen = () => {
   const halfCnt     = countOf('half_day');
   const absentCnt   = countOf('absent');
   const holidayCnt  = countOf('holiday');
-  const monthEarned = calculateSalary(presentCnt, halfCnt, staff?.dailyWage ?? 0);
+  const monthEarned = calculateSalary(presentCnt, halfCnt, staff?.dailyWage ?? 0, 0, holidayCnt);
 
   // ── Per-week summaries ──────────────────────────────────────
   const weekSummaries = weekGroups.map((days, idx) => {
@@ -99,7 +99,8 @@ const MySalaryScreen = () => {
     const p         = past.filter(d => attMap[format(d, 'yyyy-MM-dd')] === 'present').length;
     const h         = past.filter(d => attMap[format(d, 'yyyy-MM-dd')] === 'half_day').length;
     const a         = past.filter(d => attMap[format(d, 'yyyy-MM-dd')] === 'absent').length;
-    const earned    = calculateSalary(p, h, staff?.dailyWage ?? 0);
+    const e         = past.filter(d => attMap[format(d, 'yyyy-MM-dd')] === 'holiday').length;
+    const earned    = calculateSalary(p, h, staff?.dailyWage ?? 0, 0, e);
     const hasFuture = days.some(d => isFuture(d));
 
     return {
