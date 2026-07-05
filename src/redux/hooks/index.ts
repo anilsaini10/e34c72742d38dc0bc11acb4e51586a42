@@ -23,3 +23,7 @@ export const selectAttendanceRecords = (s: RootState) => s.attendance.records;
 export const selectTodayRecords      = (s: RootState) => s.attendance.todayRecords;
 export const selectAttendanceLoading = (s: RootState) => s.attendance.loading;
 export const selectPendingSync       = (s: RootState) => s.attendance.pendingSync;
+
+// ── Advance selectors ─────────────────────────────────────────
+export const selectAdvances        = (s: RootState) => s.advance.records;
+export const selectAdvancesLoading = (s: RootState) => s.advance.loading;

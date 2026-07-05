@@ -1,7 +1,7 @@
 import { db, now, firestore } from '../../config/firebase';
 import { generateJoinCode } from '../../utils/helpers';
 import {
-  Owner, StaffMember, RegisterOwnerPayload, JoinWithCodePayload,
+  Owner, StaffMember, RegisterOwnerPayload, JoinWithCodePayload, Advance,
 } from '../../types';
 
 // ── Register Owner ────────────────────────────────────────────
@@ -194,6 +194,31 @@ export const getAttendance = async (
   return snap.docs
     .map(d => d.data())
     .filter((r: any) => r.date >= startDate && r.date <= endDate);
+};
+
+// ── Advances ──────────────────────────────────────────────────
+export const addAdvance = async (
+  data: Omit<Advance, 'id' | 'createdAt'>,
+): Promise<Advance> => {
+  const ref     = db.advances().doc();
+  const advance: Advance = { ...data, id: ref.id, createdAt: now() };
+  await ref.set(advance);
+  return advance;
+};
+
+export const getAdvances = async (
+  ownerId: string,
+  weekStart: string,
+): Promise<Advance[]> => {
+  const snap = await db.advances()
+    .where('ownerId',   '==', ownerId)
+    .where('weekStart', '==', weekStart)
+    .get();
+  return snap.docs.map(d => d.data() as Advance);
+};
+
+export const deleteAdvance = async (id: string): Promise<void> => {
+  await db.advances().doc(id).delete();
 };
 
 // ── Get Staff Attendance ──────────────────────────────────────

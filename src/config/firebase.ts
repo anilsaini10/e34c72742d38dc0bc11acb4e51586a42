@@ -16,6 +16,7 @@ export const COLLECTIONS = {
   SITES:       'sites',
   ATTENDANCE:  'attendance',
   SALARY:      'salary',
+  ADVANCES:    'advances',
 } as const;
 
 // ── Firestore helpers ─────────────────────────────────────────
@@ -26,6 +27,7 @@ export const db = {
   sites:      () => firestore().collection(COLLECTIONS.SITES),
   attendance: () => firestore().collection(COLLECTIONS.ATTENDANCE),
   salary:     () => firestore().collection(COLLECTIONS.SALARY),
+  advances:   () => firestore().collection(COLLECTIONS.ADVANCES),
 };
 
 // ── Timestamp ─────────────────────────────────────────────────

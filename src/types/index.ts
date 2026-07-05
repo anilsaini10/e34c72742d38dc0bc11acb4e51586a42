@@ -85,6 +85,18 @@ export interface AttendanceRecord {
   createdAt:   string;
 }
 
+// ── Advance / Interim Payments ────────────────────────────────
+export interface Advance {
+  id:        string;
+  ownerId:   string;
+  staffId:   string;
+  amount:    number;
+  date:      string;       // 'YYYY-MM-DD' — day the payment was handed over
+  weekStart: string;       // 'YYYY-MM-DD' — ISO week this advance belongs to
+  note?:     string;
+  createdAt: string;
+}
+
 // ── Salary ────────────────────────────────────────────────────
 export interface SalarySummary {
   staffId:        string;

@@ -3,6 +3,7 @@ import createSagaMiddleware from 'redux-saga';
 import authReducer       from '../slices/authSlice';
 import staffReducer      from '../slices/staffSlice';
 import attendanceReducer from '../slices/attendanceSlice';
+import advanceReducer    from '../slices/advanceSlice';
 import { rootSaga }      from '../sagas/rootSaga';
 
 const sagaMiddleware = createSagaMiddleware();
@@ -12,6 +13,7 @@ export const store = configureStore({
     auth:       authReducer,
     staff:      staffReducer,
     attendance: attendanceReducer,
+    advance:    advanceReducer,
   },
   middleware: (getDefaultMiddleware) =>
     getDefaultMiddleware({ thunk: false, serializableCheck: false })
