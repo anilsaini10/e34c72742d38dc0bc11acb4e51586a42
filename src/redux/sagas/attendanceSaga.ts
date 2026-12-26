@@ -5,20 +5,18 @@ import {
   markAttendanceRequest,  markAttendanceSuccess,  markAttendanceFailure,
   setTodayRecords,
 } from '../slices/attendanceSlice';
-import { markAttendance, getAttendance } from '../../services/firebase/firestoreService';
+import { AttendanceDB } from '../../services/local/database';
 import { AttendanceRecord } from '../../types';
-import { now } from '../../config/firebase';
 
-// ── Fetch attendance for a date range ─────────────────────────
 function* handleFetchAttendance(
   action: PayloadAction<{ ownerId: string; startDate: string; endDate: string }>,
 ) {
   try {
     const { ownerId, startDate, endDate } = action.payload;
-    const records: AttendanceRecord[] = yield call(getAttendance, ownerId, startDate, endDate);
+    const records: AttendanceRecord[] = yield call(
+      [AttendanceDB, 'getByOwner'], ownerId, startDate, endDate,
+    );
     yield put(fetchAttendanceSuccess(records));
-
-    // If fetching a single day, also update todayRecords for the screen
     if (startDate === endDate) {
       yield put(setTodayRecords(records));
     }
@@ -27,25 +25,11 @@ function* handleFetchAttendance(
   }
 }
 
-// ── Mark / save attendance ─────────────────────────────────────
 function* handleMarkAttendance(action: PayloadAction<any[]>) {
   try {
-    const input = action.payload;
-    yield call(markAttendance, input);
-
-    // Build full AttendanceRecord objects from the input
-    const records: AttendanceRecord[] = input.map(r => ({
-      id:        `${r.staffId}_${r.date}`,
-      staffId:   r.staffId,
-      ownerId:   r.ownerId,
-      date:      r.date,
-      status:    r.status,
-      markedBy:  r.markedBy,
-      siteId:    r.siteId,
-      notes:     r.notes,
-      createdAt: now(),
-    }));
-
+    const records: AttendanceRecord[] = yield call(
+      [AttendanceDB, 'markBatch'], action.payload,
+    );
     yield put(markAttendanceSuccess(records));
     yield put(setTodayRecords(records));
   } catch (e: any) {

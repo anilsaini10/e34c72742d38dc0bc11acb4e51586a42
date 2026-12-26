@@ -11,7 +11,6 @@ export const selectUserRole    = (s: RootState) => s.auth.role;
 export const selectAuthLoading = (s: RootState) => s.auth.loading;
 export const selectAuthError   = (s: RootState) => s.auth.error;
 export const selectIsOwner     = (s: RootState) => s.auth.role === 'owner';
-export const selectIsStaff     = (s: RootState) => s.auth.role === 'staff';
 
 // ── Staff selectors ───────────────────────────────────────────
 export const selectStaffList     = (s: RootState) => s.staff.list;

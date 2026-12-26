@@ -1,19 +1,16 @@
-import React, { useCallback } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   View, Text, ScrollView, StyleSheet, StatusBar,
-  TouchableOpacity, ActivityIndicator, Share,
+  TouchableOpacity, ActivityIndicator, Image,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import LinearGradient from 'react-native-linear-gradient';
-import {
-  useAppSelector, useAppDispatch,
-  selectStaffList, selectCurrentUser, selectStaffLoading,
-} from '../../../redux/hooks';
-import { fetchStaffRequest } from '../../../redux/slices/staffSlice';
-import { SCREEN_NAMES, Owner } from '../../../types';
+import { SCREEN_NAMES, Owner, StaffMember } from '../../../types';
 import { COLORS, FONT_SIZE, FONT_WEIGHT, SPACING, RADIUS, typography } from '../../../theme';
-import VectorIcons from '../../../assets/VectorIcons';
+import AppIcon from '../../../components/common/AppIcon';
+import { getImageUri } from '../../../utils/imageUtils';
+import { OwnerDB, StaffDB } from '../../../services/local/database';
 
 const TYPE_COLOR: Record<string, { color: string; bg: string }> = {
   labour: { color: COLORS.staffLabourColor, bg: COLORS.staffLabourBg },
@@ -22,19 +19,18 @@ const TYPE_COLOR: Record<string, { color: string; bg: string }> = {
 const typeStyle = (t: string) => TYPE_COLOR[t?.toLowerCase()] ?? { color: COLORS.tableHeaderText, bg: COLORS.tableHeaderBg };
 
 const TeamsScreen = ({ navigation }: any) => {
-  const dispatch = useAppDispatch();
-  const owner    = useAppSelector(selectCurrentUser) as Owner;
-  const staff    = useAppSelector(selectStaffList);
-  const loading  = useAppSelector(selectStaffLoading);
+  const [owner, setOwner]     = useState<Owner | null>(null);
+  const [staff, setStaff]     = useState<StaffMember[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useFocusEffect(
     useCallback(() => {
-      if (owner?.id) dispatch(fetchStaffRequest(owner.id));
-    }, [owner?.id]),
+      const o = OwnerDB.get();
+      setOwner(o);
+      if (o) setStaff(StaffDB.getByOwner(o.id));
+      setLoading(false);
+    }, []),
   );
-
-  const shareCode = (name: string, code: string) =>
-    Share.share({ message: `Join my team on FieldBook!\n${name}'s join code: ${code}` });
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
@@ -43,13 +39,25 @@ const TeamsScreen = ({ navigation }: any) => {
       <LinearGradient colors={[COLORS.gradientStart, COLORS.gradientMid]} style={styles.header}>
         <Text style={styles.headerTitle}>{'Team Members'}</Text>
         <Text style={styles.headerSub}>{staff.length} member{staff.length !== 1 ? 's' : ''}</Text>
-        <TouchableOpacity
-          style={styles.addBtn}
-          onPress={() => navigation.navigate(SCREEN_NAMES.AddMember)}
-          activeOpacity={0.8}
-        >
-          <Text style={styles.addBtnTxt}>{'+ Add Member'}</Text>
-        </TouchableOpacity>
+        <View style={{ flexDirection: 'row', gap: SPACING.sm }}>
+          <TouchableOpacity
+            style={styles.addBtn}
+            onPress={() => navigation.navigate(SCREEN_NAMES.AddMember)}
+            activeOpacity={0.8}
+          >
+            <Text style={styles.addBtnTxt}>{'+ Add Member'}</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.addBtn, { backgroundColor: 'rgba(255,255,255,0.15)' }]}
+            onPress={() => navigation.navigate(SCREEN_NAMES.ManageMemberTypes)}
+            activeOpacity={0.8}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+              <AppIcon name="settings" size={14} color={COLORS.textWhite} />
+              <Text style={styles.addBtnTxt}>Types</Text>
+            </View>
+          </TouchableOpacity>
+        </View>
       </LinearGradient>
 
       <View style={styles.body}>
@@ -59,9 +67,9 @@ const TeamsScreen = ({ navigation }: any) => {
           </View>
         ) : staff.length === 0 ? (
           <View style={styles.center}>
-            <Text style={{ fontSize: 48 }}>{'👷'}</Text>
+            <AppIcon name="hard-hat" size={48} color={COLORS.textMuted} />
             <Text style={typography.body}>{'No team members yet'}</Text>
-            <Text style={typography.bodySmall}>{'Add your first labour or mistri'}</Text>
+            <Text style={typography.bodySmall}>{'Add your first team member'}</Text>
           </View>
         ) : (
           <ScrollView showsVerticalScrollIndicator={false}>
@@ -71,7 +79,6 @@ const TeamsScreen = ({ navigation }: any) => {
               <View style={[styles.row, styles.hRow]}>
                 <View style={[styles.cell, styles.cNo,   styles.hCell]}><Text style={styles.th}>{'#'}</Text></View>
                 <View style={[styles.cell, styles.cName, styles.hCell]}><Text style={styles.th}>{'Name'}</Text></View>
-                <View style={[styles.cell, styles.cCode, styles.hCell]}><Text style={styles.th}>{'Code'}</Text></View>
                 <View style={[styles.cell, styles.cSal,  styles.hCell]}><Text style={styles.th}>{'₹/Day'}</Text></View>
                 <View style={[styles.cell, styles.cType, styles.hCell, styles.lastCell]}><Text style={styles.th}>{'Type'}</Text></View>
               </View>
@@ -91,20 +98,16 @@ const TeamsScreen = ({ navigation }: any) => {
                     </View>
                     <View style={[styles.cell, styles.cName]}>
                       <View style={styles.nameWrap}>
-                        <View style={[styles.avatar, { backgroundColor: ts.color }]}>
-                          <Text style={styles.avatarTxt}>{member.name.charAt(0).toUpperCase()}</Text>
-                        </View>
+                        {member.profileImage ? (
+                          <Image source={{ uri: getImageUri(member.profileImage) }} style={styles.avatarImg} />
+                        ) : (
+                          <View style={[styles.avatar, { backgroundColor: ts.color }]}>
+                            <Text style={styles.avatarTxt}>{member.name.charAt(0).toUpperCase()}</Text>
+                          </View>
+                        )}
                         <Text style={styles.nameTxt} numberOfLines={1}>{member.name}</Text>
                       </View>
                     </View>
-                    <TouchableOpacity
-                      style={[styles.cell, styles.cCode, styles.codeCell]}
-                      onPress={() => shareCode(member.name, member.joinCode)}
-                      activeOpacity={0.7}
-                    >
-                      <Text style={styles.codeTxt}>{member.joinCode}</Text>
-                      <VectorIcons.FA name="share" size={10} color={COLORS.primary} style={{ marginLeft: 4 }} />
-                    </TouchableOpacity>
                     <View style={[styles.cell, styles.cSal]}>
                       <Text style={styles.salTxt}>{'₹'}{member.dailyWage}</Text>
                     </View>
@@ -169,19 +172,17 @@ const styles = StyleSheet.create({
 
   cNo:   { width: 36 },
   cName: { flex: 1, alignItems: 'flex-start' },
-  cCode: { width: 74 },
-  cSal:  { width: 58 },
-  cType: { width: 68 },
+  cSal:  { width: 72 },
+  cType: { width: 80 },
 
   th:      { fontSize: 11, fontWeight: FONT_WEIGHT.bold as any, color: COLORS.tableHeaderText, textAlign: 'center' },
   noTxt:   { fontSize: 12, color: COLORS.tableMutedText, textAlign: 'center' },
-  codeCell:  { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
-  codeTxt:   { fontSize: 11, fontWeight: FONT_WEIGHT.semibold as any, color: COLORS.primary, textAlign: 'center', letterSpacing: 0.5 },
   salTxt:  { fontSize: 11, fontWeight: FONT_WEIGHT.semibold as any, color: COLORS.tablePrimaryText, textAlign: 'center' },
 
   nameWrap: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 4 },
   avatar:   { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
   avatarTxt:{ fontSize: 11, fontWeight: FONT_WEIGHT.bold as any, color: COLORS.white },
+  avatarImg:{ width: 26, height: 26, borderRadius: 13 },
   nameTxt:  { fontSize: 12, fontWeight: FONT_WEIGHT.semibold as any, color: COLORS.tablePrimaryText, flex: 1 },
 
   typePill: { borderWidth: 1, borderRadius: RADIUS.full, paddingHorizontal: 7, paddingVertical: 3 },

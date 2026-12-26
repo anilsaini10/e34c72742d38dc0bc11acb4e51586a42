@@ -1,17 +1,27 @@
 // ── User Roles ────────────────────────────────────────────────
 export type UserRole = 'owner' | 'staff';
-export type StaffType = 'labour' | 'mistri' | 'supervisor';
+export type StaffType = string;
+export type PaymentType = 'daily' | 'weekly' | 'monthly';
+
+// ── Member Types (customizable) ──────────────────────────────
+export interface MemberType {
+  id:        string;
+  name:      string;
+  label:     string;
+  icon:      string;
+  createdAt: string;
+}
 
 // ── User ──────────────────────────────────────────────────────
 export interface User {
-  id:           string;
-  name:         string;
-  email?:       string;
-  phone:        string;
-  role:         UserRole;
+  id:            string;
+  name:          string;
+  email?:        string;
+  phone:         string;
+  role:          UserRole;
   profileImage?: string;
-  createdAt:    string;
-  updatedAt:    string;
+  createdAt:     string;
+  updatedAt:     string;
 }
 
 export interface Owner extends User {
@@ -23,11 +33,11 @@ export interface Owner extends User {
 export interface StaffMember extends User {
   role:          'staff';
   staffType:     StaffType;
-  joinCode:      string;   // 6-digit unique code
-  ownerId:       string;   // which owner they belong to
+  ownerId:       string;
   siteId?:       string;
   dailyWage:     number;
-  weeklyOffDay:  number;   // 0=Sun, 6=Sat
+  paymentType:   PaymentType;
+  weeklyOffDay:  number;
   isActive:      boolean;
 }
 
@@ -40,23 +50,10 @@ export interface AuthState {
   error:        string | null;
 }
 
-export interface LoginPayload {
-  phone:    string;
-  password: string;
-  role:     UserRole;
-}
-
-export interface RegisterOwnerPayload {
+export interface SetupOwnerPayload {
   name:        string;
-  phone:       string;
-  password:    string;
+  phone?:      string;
   companyName?: string;
-}
-
-export interface JoinWithCodePayload {
-  phone:    string;
-  password: string;
-  joinCode: string;
 }
 
 // ── Site ──────────────────────────────────────────────────────
@@ -71,16 +68,16 @@ export interface Site {
 }
 
 // ── Attendance ────────────────────────────────────────────────
-export type AttendanceStatus = 'present' | 'absent' | 'half_day' | 'holiday';
+export type AttendanceStatus = 'present' | 'absent' | 'half_day' | 'holiday' | 'overtime';
 
 export interface AttendanceRecord {
   id:          string;
   staffId:     string;
   ownerId:     string;
   siteId?:     string;
-  date:        string;   // 'YYYY-MM-DD'
+  date:        string;
   status:      AttendanceStatus;
-  markedBy:    string;   // owner id
+  markedBy:    string;
   notes?:      string;
   createdAt:   string;
 }
@@ -91,8 +88,8 @@ export interface Advance {
   ownerId:   string;
   staffId:   string;
   amount:    number;
-  date:      string;       // 'YYYY-MM-DD' — day the payment was handed over
-  weekStart: string;       // 'YYYY-MM-DD' — ISO week this advance belongs to
+  date:      string;
+  weekStart: string;
   note?:     string;
   createdAt: string;
 }
@@ -107,7 +104,7 @@ export interface SalarySummary {
   presentDays:    number;
   absentDays:     number;
   halfDays:       number;
-  extraDays:      number;   // 1.5x days (holiday / extra hours)
+  extraDays:      number;
   dailyWage:      number;
   totalAmount:    number;
   deductions:     number;
@@ -126,11 +123,8 @@ export interface ApiResponse<T = null> {
 
 // ── Navigation ────────────────────────────────────────────────
 export const SCREEN_NAMES = {
-  // Auth
-  Login:           'Login',
-  Register:        'Register',
-  JoinWithCode:    'JoinWithCode',
-  ForgotPassword:  'ForgotPassword',
+  // Setup (first time)
+  Setup:           'Setup',
 
   // Owner
   OwnerDashboard:  'OwnerDashboard',
@@ -144,40 +138,23 @@ export const SCREEN_NAMES = {
   Teams:           'Teams',
   OwnerProfile:    'OwnerProfile',
   EditMember:      'EditMember',
-
-  // Staff
-  StaffDashboard:  'StaffDashboard',
-  MyAttendance:    'MyAttendance',
-  MySalary:        'MySalary',
-  StaffProfile:    'StaffProfile',
+  ManageMemberTypes: 'ManageMemberTypes',
 } as const;
 
 export type ScreenName = typeof SCREEN_NAMES[keyof typeof SCREEN_NAMES];
 
-export type AuthStackParamList = {
-  [SCREEN_NAMES.Login]:          undefined;
-  [SCREEN_NAMES.Register]:       undefined;
-  [SCREEN_NAMES.JoinWithCode]:   undefined;
-  [SCREEN_NAMES.ForgotPassword]: undefined;
-};
-
-export type OwnerStackParamList = {
-  [SCREEN_NAMES.OwnerDashboard]: undefined;
-  [SCREEN_NAMES.AddMember]:      undefined;
-  [SCREEN_NAMES.MemberDetail]:   { memberId: string };
-  [SCREEN_NAMES.MarkAttendance]: { date?: string };
-  [SCREEN_NAMES.AttendanceList]: { memberId?: string };
-  [SCREEN_NAMES.SalaryReport]:   { weekStart?: string };
-  [SCREEN_NAMES.Sites]:          undefined;
-  [SCREEN_NAMES.AddSite]:        undefined;
-  [SCREEN_NAMES.Teams]:          undefined;
-  [SCREEN_NAMES.OwnerProfile]:   undefined;
-  [SCREEN_NAMES.EditMember]:     { memberId: string };
-};
-
-export type StaffStackParamList = {
-  [SCREEN_NAMES.StaffDashboard]: undefined;
-  [SCREEN_NAMES.MyAttendance]:   undefined;
-  [SCREEN_NAMES.MySalary]:       undefined;
-  [SCREEN_NAMES.StaffProfile]:   undefined;
+export type AppStackParamList = {
+  [SCREEN_NAMES.Setup]:           undefined;
+  [SCREEN_NAMES.OwnerDashboard]:  undefined;
+  [SCREEN_NAMES.AddMember]:       undefined;
+  [SCREEN_NAMES.MemberDetail]:    { memberId: string };
+  [SCREEN_NAMES.MarkAttendance]:  { date?: string };
+  [SCREEN_NAMES.AttendanceList]:  { memberId?: string };
+  [SCREEN_NAMES.SalaryReport]:    { weekStart?: string };
+  [SCREEN_NAMES.Sites]:           undefined;
+  [SCREEN_NAMES.AddSite]:         undefined;
+  [SCREEN_NAMES.Teams]:           undefined;
+  [SCREEN_NAMES.OwnerProfile]:    undefined;
+  [SCREEN_NAMES.EditMember]:      { memberId: string };
+  [SCREEN_NAMES.ManageMemberTypes]: undefined;
 };

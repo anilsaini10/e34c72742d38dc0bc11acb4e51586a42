@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
-  View, Text, ScrollView, StyleSheet, StatusBar,
+  View, Text, ScrollView, StyleSheet, StatusBar, Image,
   TouchableOpacity, ActivityIndicator, Modal, Share,
   Pressable, Alert, TextInput, KeyboardAvoidingView, Platform,
 } from 'react-native';
@@ -10,22 +10,15 @@ import LinearGradient from 'react-native-linear-gradient';
 import { addDays, parseISO, format, getDay } from 'date-fns';
 import RNShare from 'react-native-share';
 import { generatePDF } from 'react-native-html-to-pdf';
-import {
-  useAppSelector, useAppDispatch,
-  selectStaffList, selectCurrentUser,
-  selectAttendanceRecords, selectAttendanceLoading,
-  selectAdvances,
-} from '../../../redux/hooks';
-import { fetchAttendanceRequest } from '../../../redux/slices/attendanceSlice';
-import { fetchStaffRequest } from '../../../redux/slices/staffSlice';
-import {
-  fetchAdvancesRequest, addAdvanceRequest, deleteAdvanceRequest,
-} from '../../../redux/slices/advanceSlice';
 import { Owner, SalarySummary, AttendanceRecord, StaffMember, SCREEN_NAMES, Advance } from '../../../types';
+import { OwnerDB, StaffDB, AttendanceDB, AdvanceDB } from '../../../services/local/database';
 import { COLORS, FONT_SIZE, FONT_WEIGHT, SPACING, RADIUS, typography } from '../../../theme';
 import { DateUtils } from '../../../utils/dateUtils';
-import { formatCurrencyFull, formatCurrency, calculateSalary } from '../../../utils/helpers';
+import { formatCurrencyFull, formatCurrency, calculateSalary, getEffectiveDailyWage, wageLabelShort } from '../../../utils/helpers';
 import VectorIcons from '../../../assets/VectorIcons';
+import { useToast } from '../../../components/common/Toast';
+import { getImageUri } from '../../../utils/imageUtils';
+import AppIcon from '../../../components/common/AppIcon';
 
 // ─────────────────────────────────────────────────────────────
 // Types
@@ -57,7 +50,7 @@ const buildTextSlip = (
   const advLines  = advances.length > 0
     ? [
         '─'.repeat(28),
-        '💸 Advance Payments:',
+        'Advance Payments:',
         ...advances.map(a => {
           const parsed = parseISO(a.date);
           const label  = `${DAY_SHORT[getDay(parsed)]}, ${parsed.getDate()} ${MONTH_SHORT[parsed.getMonth()]}`;
@@ -69,22 +62,22 @@ const buildTextSlip = (
     : [];
 
   return [
-    '💰 Salary Slip — FieldBook',
+    'Salary Slip — FieldBook',
     '─'.repeat(28),
-    `👤 Name     : ${s.staffName}`,
-    `💼 Role     : ${s.staffType}`,
-    `📅 Week     : ${weekLabel}`,
+    `Name     : ${s.staffName}`,
+    `Role     : ${s.staffType}`,
+    `Week     : ${weekLabel}`,
     '─'.repeat(28),
-    '📆 Day-by-Day Attendance:',
+    'Day-by-Day Attendance:',
     ...dayRows.map(d => `   ${d.label.padEnd(14)}${STATUS_EMOJI[d.status]}`),
     '─'.repeat(28),
-    `✅ Present  : ${s.presentDays} day${s.presentDays !== 1 ? 's' : ''}`,
-    `🌗 Half Day : ${s.halfDays} day${s.halfDays !== 1 ? 's' : ''}`,
-    ...(((s.extraDays ?? 0) > 0) ? [`⭐ 1.5 Day  : ${s.extraDays} day${(s.extraDays ?? 0) !== 1 ? 's' : ''}`] : []),
-    `❌ Absent   : ${s.absentDays} day${s.absentDays !== 1 ? 's' : ''}`,
+    `Present  : ${s.presentDays} day${s.presentDays !== 1 ? 's' : ''}`,
+    `Half Day : ${s.halfDays} day${s.halfDays !== 1 ? 's' : ''}`,
+    ...(((s.extraDays ?? 0) > 0) ? [`1.5 Day  : ${s.extraDays} day${(s.extraDays ?? 0) !== 1 ? 's' : ''}`] : []),
+    `Absent   : ${s.absentDays} day${s.absentDays !== 1 ? 's' : ''}`,
     ...advLines,
     '─'.repeat(28),
-    `💵 Daily Wage: Rs.${s.dailyWage}/day`,
+    `Daily Wage: Rs.${s.dailyWage}/day`,
     `   Formula  : (${s.presentDays}x${s.dailyWage}) + (${s.halfDays}x${s.dailyWage / 2})${(s.extraDays ?? 0) > 0 ? ` + (${s.extraDays}x${(s.dailyWage * 1.5).toFixed(0)})` : ''}`,
     `   Net Pay  : Rs.${s.netAmount.toLocaleString('en-IN')}`,
     ...(advTotal > 0 ? [
@@ -215,7 +208,7 @@ const buildHtmlSlip = (
 // ─────────────────────────────────────────────────────────────
 // Day-by-day attendance helpers
 // ─────────────────────────────────────────────────────────────
-type DayStatus = 'present' | 'absent' | 'half_day' | 'holiday' | 'weekly_off' | 'not_marked' | 'future';
+type DayStatus = 'present' | 'absent' | 'half_day' | 'holiday' | 'overtime' | 'weekly_off' | 'not_marked' | 'future';
 
 interface DayRow {
   label:  string;     // e.g. "Mon, 23 Jun"
@@ -257,12 +250,13 @@ const buildDayRows = (
 };
 
 const STATUS_EMOJI: Record<DayStatus, string> = {
-  present:    '✅ Present',
-  half_day:   '🌗 Half Day',
-  absent:     '❌ Absent',
-  holiday:    '🎉 Holiday',
-  weekly_off: '🔴 Weekly Off',
-  not_marked: '⬜ Not Marked',
+  present:    'Present',
+  half_day:   'Half Day',
+  absent:     'Absent',
+  holiday:    '1.5 Day',
+  overtime:   'Overtime (2x)',
+  weekly_off: 'Weekly Off',
+  not_marked: 'Not Marked',
   future:     '—',
 };
 
@@ -271,6 +265,7 @@ const STATUS_COLOR: Record<DayStatus, string> = {
   half_day:   COLORS.statusHalfDay,
   absent:     COLORS.statusAbsent,
   holiday:    COLORS.statusExtra,
+  overtime:   '#F97316',
   weekly_off: COLORS.statusWeeklyOff,
   not_marked: COLORS.statusNotMarked,
   future:     COLORS.statusFuture,
@@ -280,11 +275,13 @@ const STATUS_COLOR: Record<DayStatus, string> = {
 // Screen
 // ─────────────────────────────────────────────────────────────
 const SalaryReportScreen = ({ navigation }: any) => {
-  const dispatch = useAppDispatch();
-  const owner    = useAppSelector(selectCurrentUser) as Owner;
-  const staff    = useAppSelector(selectStaffList);
-  const records  = useAppSelector(selectAttendanceRecords);
-  const loading  = useAppSelector(selectAttendanceLoading);
+  const { showToast } = useToast();
+
+  const [owner, setOwner]       = useState<Owner | null>(null);
+  const [staff, setStaff]       = useState<StaffMember[]>([]);
+  const [records, setRecords]   = useState<AttendanceRecord[]>([]);
+  const [advances, setAdvances] = useState<Advance[]>([]);
+  const [loading, setLoading]   = useState(true);
 
   const [weekStart, setWeekStart] = useState<string>(
     () => DateUtils.weekRange(DateUtils.today()).start,
@@ -296,27 +293,25 @@ const SalaryReportScreen = ({ navigation }: any) => {
   const [advanceNote,   setAdvanceNote]   = useState('');
   const [advanceDate,   setAdvanceDate]   = useState('');
 
-  const advances = useAppSelector(selectAdvances);
-
   const weekEnd       = DateUtils.weekRange(weekStart).end;
   const today         = DateUtils.today();
   const isCurrentWeek = weekStart === DateUtils.weekRange(today).start;
 
-  // ── Fetch ─────────────────────────────────────────────────────
+  const loadData = useCallback(() => {
+    const o = OwnerDB.get();
+    if (!o) { setLoading(false); return; }
+    setOwner(o);
+    setStaff(StaffDB.getByOwner(o.id));
+    setRecords(AttendanceDB.getByOwner(o.id, weekStart, weekEnd));
+    setAdvances(AdvanceDB.getByOwnerWeek(o.id, weekStart));
+    setLoading(false);
+  }, [weekStart, weekEnd]);
+
   useFocusEffect(
-    useCallback(() => {
-      if (!owner?.id) return;
-      dispatch(fetchStaffRequest(owner.id));
-      dispatch(fetchAttendanceRequest({ ownerId: owner.id, startDate: weekStart, endDate: weekEnd }));
-      dispatch(fetchAdvancesRequest({ ownerId: owner.id, weekStart }));
-    }, [owner?.id]),
+    useCallback(() => { setLoading(true); loadData(); }, [loadData]),
   );
 
-  useEffect(() => {
-    if (!owner?.id) return;
-    dispatch(fetchAttendanceRequest({ ownerId: owner.id, startDate: weekStart, endDate: weekEnd }));
-    dispatch(fetchAdvancesRequest({ ownerId: owner.id, weekStart }));
-  }, [weekStart, owner?.id]);
+  useEffect(() => { setLoading(true); loadData(); }, [weekStart]);
 
   // ── Week navigation ──────────────────────────────────────────
   const gotoPrevWeek = () =>
@@ -328,24 +323,35 @@ const SalaryReportScreen = ({ navigation }: any) => {
   const weekDays = DateUtils.weekDays(weekStart);
   const pastDays = weekDays.filter(d => d <= today);
 
-  const summaries: WeeklySummary[] = staff.map(member => {
+  const summaries: WeeklySummary[] = useMemo(() => staff.map(member => {
     const mr           = records.filter(r => r.staffId === member.id);
     const presentDays  = mr.filter(r => r.status === 'present').length;
     const halfDays     = mr.filter(r => r.status === 'half_day').length;
     const absentDays   = mr.filter(r => r.status === 'absent').length;
     const extraDays    = mr.filter(r => r.status === 'holiday').length;
+    const overtimeDays = mr.filter(r => r.status === 'overtime').length;
     const marked       = new Set(mr.map(r => r.date));
     const unmarkedDays = pastDays.filter(d => !marked.has(d)).length;
-    const netAmount    = calculateSalary(presentDays, halfDays, member.dailyWage, 0, extraDays);
+    const netAmount    = calculateSalary(presentDays, halfDays, member.dailyWage, 0, extraDays, overtimeDays, member.paymentType);
     return {
       staffId: member.id, staffName: member.name, staffType: member.staffType,
       weekStart, weekEnd, presentDays, absentDays, halfDays, extraDays, unmarkedDays,
       dailyWage: member.dailyWage, totalAmount: netAmount,
       deductions: 0, netAmount, isPaid: false,
     };
-  });
+  }), [staff, records, weekStart, weekEnd, pastDays]);
 
-  const totalPayable = summaries.reduce((sum, s) => sum + s.netAmount, 0);
+  const overtimeDaysMap = useMemo(() => {
+    const map = new Map<string, number>();
+    records.forEach(r => {
+      if (r.status === 'overtime') {
+        map.set(r.staffId, (map.get(r.staffId) ?? 0) + 1);
+      }
+    });
+    return map;
+  }, [records]);
+
+  const totalPayable = useMemo(() => summaries.reduce((sum, s) => sum + s.netAmount, 0), [summaries]);
   const weekLabel    = DateUtils.weekLabel(weekStart, weekEnd);
 
   // ── Per-staff advance map ────────────────────────────────────
@@ -368,22 +374,27 @@ const SalaryReportScreen = ({ navigation }: any) => {
 
   const handleAddAdvance = () => {
     const amount = parseFloat(advanceAmt);
-    if (!amount || amount <= 0 || !advanceTarget || !advanceDate) return;
-    dispatch(addAdvanceRequest({
+    if (!amount || amount <= 0 || !advanceTarget || !advanceDate || !owner) return;
+    AdvanceDB.add({
       ownerId:   owner.id,
       staffId:   advanceTarget.staffId,
       amount,
       date:      advanceDate,
       weekStart,
       note:      advanceNote.trim() || undefined,
-    }));
+    });
+    setAdvances(AdvanceDB.getByOwnerWeek(owner.id, weekStart));
+    showToast(`Advance of ₹${amount} added`, 'success');
     setAdvanceTarget(null);
     setAdvanceAmt('');
     setAdvanceNote('');
   };
 
-  const handleDeleteAdvance = (id: string) =>
-    dispatch(deleteAdvanceRequest(id));
+  const handleDeleteAdvance = (id: string) => {
+    AdvanceDB.delete(id);
+    if (owner) setAdvances(AdvanceDB.getByOwnerWeek(owner.id, weekStart));
+    showToast('Advance deleted', 'info');
+  };
 
   // ── Share handlers ───────────────────────────────────────────
   const handleShareText = async () => {
@@ -445,7 +456,10 @@ const SalaryReportScreen = ({ navigation }: any) => {
         colors={[COLORS.gradientStart, COLORS.gradientMid]}
         style={styles.header}
       >
-        <Text style={styles.headerTitle}>{'💰 Salary Report'}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <AppIcon name="indian-rupee" size={20} color={COLORS.textWhite} />
+          <Text style={styles.headerTitle}>{'Salary Report'}</Text>
+        </View>
 
         {/* Week navigator */}
         <View style={styles.weekNav}>
@@ -488,7 +502,7 @@ const SalaryReportScreen = ({ navigation }: any) => {
           </View>
         ) : summaries.length === 0 ? (
           <View style={styles.centerBox}>
-            <Text style={{ fontSize: 40 }}>{'👷'}</Text>
+            <AppIcon name="hard-hat" size={40} color={COLORS.textMuted} />
             <Text style={typography.body}>{'No team members yet'}</Text>
             <Text style={typography.bodySmall}>{'Add members from the Dashboard'}</Text>
           </View>
@@ -518,7 +532,8 @@ const SalaryReportScreen = ({ navigation }: any) => {
 
             {summaries.map((s, i) => {
               const ts = staffTypeStyle(s.staffType);
-              const totalDays = s.presentDays + s.halfDays * 0.5 + (s.extraDays ?? 0) * 1.5;
+              const member    = staff.find(m => m.id === s.staffId);
+              const totalDays = s.presentDays + s.halfDays * 0.5 + (s.extraDays ?? 0) * 1.5 + (overtimeDaysMap.get(s.staffId) ?? 0) * 2;
               const daysStr   = totalDays % 1 === 0 ? `${totalDays}` : totalDays.toFixed(1);
               return (
                 <TouchableOpacity
@@ -530,12 +545,16 @@ const SalaryReportScreen = ({ navigation }: any) => {
                   {/* Name + wage */}
                   <View style={[styles.tCell, styles.tcName]}>
                     <View style={styles.tNameWrap}>
-                      {/* <View style={[styles.tAvatar, { backgroundColor: ts.color }]}>
-                        <Text style={styles.tAvatarTxt}>{s.staffName.charAt(0).toUpperCase()}</Text>
-                      </View> */}
+                      {member?.profileImage ? (
+                        <Image source={{ uri: getImageUri(member.profileImage) }} style={styles.tAvatarImg} />
+                      ) : (
+                        <View style={[styles.tAvatar, { backgroundColor: ts.color }]}>
+                          <Text style={styles.tAvatarTxt}>{s.staffName.charAt(0).toUpperCase()}</Text>
+                        </View>
+                      )}
                       <View style={{ flex: 1 }}>
                         <Text style={styles.tNameTxt} numberOfLines={1}>{s.staffName}</Text>
-                        <Text style={styles.tWageTxt}>{'₹'}{s.dailyWage}{'/d'}</Text>
+                        <Text style={styles.tWageTxt}>{wageLabelShort(s.dailyWage, member?.paymentType)}</Text>
                       </View>
                     </View>
                   </View>
@@ -621,11 +640,18 @@ const SalaryReportScreen = ({ navigation }: any) => {
 
             {/* Header */}
             <View style={styles.sheetHeader}>
-              <View style={styles.sheetAvatar}>
-                <Text style={styles.sheetAvatarTxt}>
-                  {(shareTarget?.staffName ?? 'S').charAt(0).toUpperCase()}
-                </Text>
-              </View>
+              {(() => {
+                const sm = staff.find(m => m.id === shareTarget?.staffId);
+                return sm?.profileImage ? (
+                  <Image source={{ uri: getImageUri(sm.profileImage) }} style={styles.sheetAvatarImg} />
+                ) : (
+                  <View style={styles.sheetAvatar}>
+                    <Text style={styles.sheetAvatarTxt}>
+                      {(shareTarget?.staffName ?? 'S').charAt(0).toUpperCase()}
+                    </Text>
+                  </View>
+                );
+              })()}
               <View style={{ flex: 1 }}>
                 <Text style={styles.sheetTitle}>{shareTarget?.staffName ?? ''}</Text>
                 <Text style={styles.sheetSub}>
@@ -647,7 +673,7 @@ const SalaryReportScreen = ({ navigation }: any) => {
               activeOpacity={0.75}
             >
               <View style={[styles.sheetOptionIcon, { backgroundColor: COLORS.primarySoft }]}>
-                <Text style={{ fontSize: 22 }}>{'📝'}</Text>
+                <AppIcon name="file-text" size={22} color={COLORS.primary} />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.sheetOptionTitle}>{'Share as Text'}</Text>
@@ -666,7 +692,7 @@ const SalaryReportScreen = ({ navigation }: any) => {
               activeOpacity={0.75}
             >
               <View style={[styles.sheetOptionIcon, { backgroundColor: COLORS.errorBg }]}>
-                <Text style={{ fontSize: 22 }}>{'📄'}</Text>
+                <AppIcon name="file" size={22} color={COLORS.error} />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.sheetOptionTitle}>{'Share as PDF'}</Text>
@@ -710,7 +736,10 @@ const SalaryReportScreen = ({ navigation }: any) => {
               <View style={styles.sheetHandle} />
 
               {/* Header */}
-              <Text style={styles.advTitle}>{'💸 Advance Payment'}</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <AppIcon name="banknote" size={16} color={COLORS.tablePrimaryText} />
+                <Text style={styles.advTitle}>{'Advance Payment'}</Text>
+              </View>
               <Text style={styles.advSub}>
                 {advanceTarget?.staffName}{'  ·  '}{weekLabel}
               </Text>
@@ -838,23 +867,44 @@ const styles = StyleSheet.create({
   totalAmount: { fontSize: FONT_SIZE['3xl'], fontWeight: FONT_WEIGHT.extrabold as any, color: COLORS.textWhite },
   totalSub:    { fontSize: FONT_SIZE.xs, color: COLORS.headerSubtext },
 
-  scroll:        { flex: 1, backgroundColor: COLORS.screenBg, borderRadius: RADIUS['2xl'], marginTop: -SPACING.base },
+  scroll:        { flex: 1, backgroundColor: COLORS.screenBg, borderTopLeftRadius: RADIUS['2xl'], borderTopRightRadius: RADIUS['2xl'], marginTop: -SPACING.base },
   scrollContent: { padding: SPACING.base, paddingBottom: 40 },
   centerBox:     { alignItems: 'center', gap: SPACING.sm, paddingVertical: SPACING['3xl'] },
 
-  // ── Salary table ─────────────────────────────────────────────
+  // ── Salary register table ─────────────────────────────────────
   table: {
     borderWidth: 1, borderColor: COLORS.tableBorder,
     borderRadius: RADIUS.lg, overflow: 'hidden',
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.cardBg,
+    position: 'relative',
+    elevation: 3,
+    shadowColor: COLORS.shadowDark,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
   },
-  tRow:    { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: COLORS.tableBorder },
-  tHRow:   { backgroundColor: COLORS.tableHeaderBg },
+  tMarginLine: {
+    position: 'absolute', left: 43, top: 0, bottom: 0,
+    width: 1.5, backgroundColor: COLORS.primaryLight, opacity: 0.4, zIndex: 1,
+  },
+  tRegisterTitle: {
+    paddingVertical: 10, paddingHorizontal: 14,
+    borderBottomWidth: 1, borderBottomColor: COLORS.tableBorder,
+    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
+    backgroundColor: COLORS.tableHeaderBg,
+  },
+  tRegisterTitleTxt: {
+    fontSize: 13, fontWeight: FONT_WEIGHT.bold as any, color: COLORS.textPrimary,
+    letterSpacing: 0.5, textTransform: 'uppercase',
+  },
+  tRegisterWeek: { fontSize: 10, color: COLORS.textMuted, fontStyle: 'italic' },
+  tRow:    { flexDirection: 'row', borderBottomWidth: 0.5, borderBottomColor: COLORS.tableBorder },
+  tHRow:   { backgroundColor: COLORS.tableHeaderBg, borderBottomWidth: 1, borderBottomColor: COLORS.tableBorder },
   tRowAlt: { backgroundColor: COLORS.tableRowAlt },
   tLastRow:{ borderBottomWidth: 0 },
 
   tCell: {
-    borderRightWidth: 1, borderRightColor: COLORS.tableBorder,
+    borderRightWidth: 0.5, borderRightColor: COLORS.tableBorder,
     justifyContent: 'center', alignItems: 'center',
     paddingVertical: 10, paddingHorizontal: 5,
   },
@@ -868,11 +918,12 @@ const styles = StyleSheet.create({
   tcAdv:   { width: 60 },
   tcShare: { width: 56 },
 
-  tTh: { fontSize: 10, fontWeight: FONT_WEIGHT.bold as any, color: COLORS.tableHeaderText, textAlign: 'center' },
+  tTh: { fontSize: 10, fontWeight: FONT_WEIGHT.bold as any, color: COLORS.tableHeaderText, textAlign: 'center', textTransform: 'uppercase', letterSpacing: 0.5 },
 
   tNameWrap: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 4 },
   tAvatar:   { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
   tAvatarTxt:{ fontSize: 11, fontWeight: FONT_WEIGHT.bold as any, color: COLORS.white },
+  tAvatarImg:{ width: 26, height: 26, borderRadius: 13 },
   tNameTxt:  { fontSize: 11, fontWeight: FONT_WEIGHT.semibold as any, color: COLORS.tablePrimaryText },
   tWageTxt:  { fontSize: 9, color: COLORS.tableMutedText, marginTop: 1 },
 
@@ -919,6 +970,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.primary, alignItems: 'center', justifyContent: 'center',
   },
   sheetAvatarTxt: { fontSize: FONT_SIZE.lg, fontWeight: FONT_WEIGHT.bold as any, color: COLORS.textWhite },
+  sheetAvatarImg: { width: 46, height: 46, borderRadius: RADIUS.full },
   sheetTitle:     { fontSize: FONT_SIZE.base, fontWeight: FONT_WEIGHT.bold as any, color: COLORS.textPrimary },
   sheetSub:       { fontSize: FONT_SIZE.xs, color: COLORS.textMuted, marginTop: 2 },
   sheetDivider:   { height: 0.5, backgroundColor: COLORS.divider, marginBottom: SPACING.sm },

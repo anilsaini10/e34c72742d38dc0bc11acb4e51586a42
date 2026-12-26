@@ -13,3 +13,4 @@ declare module 'react-native-vector-icons/EvilIcons';
 declare module 'react-native-vector-icons/Octicons';
 declare module 'react-native-vector-icons/SimpleLineIcons';
 declare module 'react-native-vector-icons/Zocial';
+declare module '@op-engineering/op-sqlite';

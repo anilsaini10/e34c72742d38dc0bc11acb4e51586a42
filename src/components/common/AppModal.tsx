@@ -3,6 +3,7 @@ import {
   View, Text, TouchableOpacity, StyleSheet, Modal, TouchableWithoutFeedback,
 } from 'react-native';
 import { COLORS, FONT_SIZE, FONT_WEIGHT, SPACING, RADIUS } from '../../theme';
+import AppIcon, { type IconName } from './AppIcon';
 
 type ModalType = 'success' | 'error' | 'warning' | 'info' | 'confirm';
 
@@ -22,12 +23,12 @@ interface AppModalProps {
   closeOnBg?:  boolean;
 }
 
-const TYPE_CONFIG: Record<ModalType, { icon: string; color: string; bg: string }> = {
-  success: { icon: '✅', color: COLORS.success,  bg: COLORS.successBg  },
-  error:   { icon: '❌', color: COLORS.error,    bg: COLORS.errorBg    },
-  warning: { icon: '⚠️', color: COLORS.warning,  bg: COLORS.warningBg  },
-  info:    { icon: 'ℹ️', color: COLORS.primary,  bg: COLORS.infoBg     },
-  confirm: { icon: '❓', color: COLORS.primary,  bg: COLORS.primarySoft },
+const TYPE_CONFIG: Record<ModalType, { icon: IconName; color: string; bg: string }> = {
+  success: { icon: 'check-circle',   color: COLORS.success,  bg: COLORS.successBg  },
+  error:   { icon: 'x-circle',       color: COLORS.error,    bg: COLORS.errorBg    },
+  warning: { icon: 'alert-triangle', color: COLORS.warning,  bg: COLORS.warningBg  },
+  info:    { icon: 'info',           color: COLORS.primary,  bg: COLORS.infoBg     },
+  confirm: { icon: 'help-circle',    color: COLORS.primary,  bg: COLORS.primarySoft },
 };
 
 const AppModal = ({
@@ -53,7 +54,7 @@ const AppModal = ({
           <TouchableWithoutFeedback>
             <View style={styles.card}>
               <View style={[styles.iconCircle, { backgroundColor: cfg.bg }]}>
-                <Text style={styles.icon}>{cfg.icon}</Text>
+                <AppIcon name={cfg.icon} size={30} color={cfg.color} />
               </View>
               <Text style={[styles.title, { color: cfg.color }]}>{title}</Text>
               {!!message && <Text style={styles.message}>{message}</Text>}

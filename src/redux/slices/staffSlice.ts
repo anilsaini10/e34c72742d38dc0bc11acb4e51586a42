@@ -37,7 +37,7 @@ const staffSlice = createSlice({
       state.loading = false;
       state.error   = action.payload;
     },
-    deleteStaffRequest: (state, _action: PayloadAction<{ staffId: string; phone: string }>) => {
+    deleteStaffRequest: (state, _action: PayloadAction<{ staffId: string }>) => {
       state.loading = true;
       state.error   = null;
     },

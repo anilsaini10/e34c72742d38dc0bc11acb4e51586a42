@@ -1,171 +1,154 @@
 export const COLORS = {
-  // ── Primary ───────────────────────────────────────────────
-  primary: '#1A6B3C',   // deep green — main brand
-  primaryLight: '#2E8B57',   // medium green
-  primaryDark: '#0F4D2A',   // dark green
-  primarySoft: '#E8F5EE',   // very light green
+  // ── Primary (Deep Royal Navy) ───────────────────────────────
+  primary:      '#102A43',
+  primaryLight: '#1B3A5C',
+  primaryDark:  '#0A1F33',
+  primarySoft:  '#E8EEF4',
 
-  // ── Accent ────────────────────────────────────────────────
-  accent: '#F5A623',   // amber/orange — highlight
-  accentLight: '#FFC85A',   // light amber
-  accentSoft: '#FFF3D6',   // soft amber bg
+  // ── Accent (Champagne Gold) ─────────────────────────────────
+  accent:      '#C9A44C',
+  accentLight: '#D4B56A',
+  accentSoft:  '#FBF6EB',
 
   // ── Gradient ──────────────────────────────────────────────
+  gradientStart:        '#102A43',
+  gradientMid:          '#1B3A5C',
+  gradientEnd:          '#243B53',
+  bookBtnGradientStart: '#102A43',
+  bookBtnGradientEnd:   '#243B53',
 
-  // First Theme
-  // gradientStart:        '#0F4D2A',
-  // gradientMid:          '#1A6B3C',
-  // gradientEnd:          '#2E8B57',
-  // bookBtnGradientStart: '#1A6B3C',
-  // bookBtnGradientEnd:   '#F5A623',
-
-  // Second Theme
-  // gradientStart:        '#3a3a3a',
-  // gradientMid:          '#1f1f1f',
-  // gradientEnd:          '#0d0d0d',
-  // bookBtnGradientStart: '#FF6B35',
-  // bookBtnGradientEnd:   '#FFD700',
-
-  // Third Theme
-  gradientStart: '#0d1b2a',
-  gradientMid: '#1b2838',
-  gradientEnd: '#0f3460',
-  bookBtnGradientStart: '#00f5ff',
-  bookBtnGradientEnd: '#ff006e',
-
-  black: '#000000000',
-  white: '#ffffff',
-  red: 'red',
-
+  black: '#000000',
+  white: '#FFFFFF',
+  red:   '#E53E3E',
 
   // ── Header ────────────────────────────────────────────────
-  headerBg: '#0F4D2A',
-  headerText: '#FFFFFF',
-  headerSubtext: '#A8D5B5',
-  headerIconBg: 'rgba(255,255,255,0.15)',
+  headerBg:      '#102A43',
+  headerText:    '#FFFFFF',
+  headerSubtext: '#A0B4C8',
+  headerIconBg:  'rgba(255,255,255,0.10)',
 
   // ── Card ──────────────────────────────────────────────────
-  cardBg: '#FFFFFF',
-  cardBorder: '#D6EAD9',
+  cardBg:     '#FFFFFF',
+  cardBorder: '#DCE8E1',
 
   // ── Tab Bar ───────────────────────────────────────────────
-  tabBg: '#EAF5ED',
-  tabActive: '#FFFFFF',
-  tabActiveText: '#0F4D2A',
-  tabInactiveText: '#7BAFD4',
-  tabIconActiveBg: '#EAF5ED',
+  tabBg:            '#FFFFFF',
+  tabActive:        '#FFFFFF',
+  tabActiveText:    '#102A43',
+  tabInactiveText:  '#718096',
+  tabIconActiveBg:  '#E8EEF4',
 
   // ── Input ─────────────────────────────────────────────────
-  inputBg: '#F0F9F3',
-  inputBorder: '#B5D9BF',
-  inputBorderFocus: '#1A6B3C',
-  inputIcon: '#7ABFA8',
-  inputPlaceholder: '#A0C4AE',
+  inputBg:           '#F4F8F5',
+  inputBorder:       '#DCE8E1',
+  inputBorderFocus:  '#102A43',
+  inputIcon:         '#718096',
+  inputPlaceholder:  '#A0AEC0',
 
   // ── Button ────────────────────────────────────────────────
-  buttonPrimary: '#1A6B3C',
-  buttonPrimaryText: '#FFFFFF',
-  buttonGhost: '#FFFFFF',
-  buttonGhostBorder: '#B5D9BF',
-  buttonGhostText: '#1A6B3C',
-  buttonDisabled: '#B5D9BF',
+  buttonPrimary:      '#102A43',
+  buttonPrimaryText:  '#FFFFFF',
+  buttonGhost:        '#FFFFFF',
+  buttonGhostBorder:  '#DCE8E1',
+  buttonGhostText:    '#102A43',
+  buttonDisabled:     '#CBD5E0',
   buttonDisabledText: '#FFFFFF',
-  btnGrey:   '#64748B',   // slate grey — secondary/neutral action button text
-  btnGreyBg: '#E2E8F0',   // slate grey background for secondary buttons
+  btnGrey:            '#718096',
+  btnGreyBg:          '#EDF2F7',
 
   // ── Text ──────────────────────────────────────────────────
-  textPrimary: '#0D2E18',
-  textSecondary: '#2D6B44',
-  textMuted: '#7ABFA8',
-  textLink: '#1A6B3C',
-  textWhite: '#FFFFFF',
-  textError: '#E63946',
-  textSuccess: '#2EC4B6',
+  textPrimary:   '#172B3A',
+  textSecondary: '#718096',
+  textMuted:     '#A0AEC0',
+  textLink:      '#087F5B',
+  textWhite:     '#FFFFFF',
+  textError:     '#E53E3E',
+  textSuccess:   '#087F5B',
 
   // ── Status ────────────────────────────────────────────────
-  error: '#E63946',
-  errorBg: '#FDECEA',
-  success: '#2EC4B6',
-  successBg: '#E6FAF8',
-  warning: '#F5A623',
-  warningBg: '#FFF3D6',
-  info: '#1A6B3C',
-  infoBg: '#E8F5EE',
+  error:     '#E53E3E',
+  errorBg:   '#FFF5F5',
+  success:   '#087F5B',
+  successBg: '#E6F7F0',
+  warning:   '#C9A44C',
+  warningBg: '#FBF6EB',
+  info:      '#2B6CB0',
+  infoBg:    '#EBF4FF',
 
   // ── Attendance ────────────────────────────────────────────
-  attendancePresent: '#2EC4B6',
-  attendancePresentBg: '#E6FAF8',
-  attendanceAbsent: '#E63946',
-  attendanceAbsentBg: '#FDECEA',
-  attendanceHalfDay: '#F5A623',
-  attendanceHalfDayBg: '#FFF3D6',
-  attendanceHoliday: '#7ABFA8',
-  attendanceHolidayBg: '#EAF5ED',
+  attendancePresent:   '#087F5B',
+  attendancePresentBg: '#E6F7F0',
+  attendanceAbsent:    '#E53E3E',
+  attendanceAbsentBg:  '#FFF5F5',
+  attendanceHalfDay:   '#C9A44C',
+  attendanceHalfDayBg: '#FBF6EB',
+  attendanceHoliday:   '#6B46C1',
+  attendanceHolidayBg: '#F3EDFF',
 
   // ── Misc ──────────────────────────────────────────────────
-  divider: '#D6EAD9',
-  dividerText: '#A0C4AE',
-  screenBg: '#F4FAF6',
-  overlayBg: 'rgba(15,77,42,0.5)',
-  shadowColor: '#0F4D2A',
-  shadowDark:  '#000000',
-  modalOverlay: 'rgba(0,0,0,0.45)',
+  divider:      '#EDF2F7',
+  dividerText:  '#A0AEC0',
+  screenBg:     '#F4F8F5',
+  overlayBg:    'rgba(16,42,67,0.5)',
+  shadowColor:  '#102A43',
+  shadowDark:   '#000000',
+  modalOverlay: 'rgba(16,42,67,0.6)',
 
   // ── Table / List UI ───────────────────────────────────────
-  tableBorder:      '#d1d5db',
-  tableHeaderBg:    '#f3f4f6',
-  tableRowAlt:      '#f9fafb',
-  tableHeaderText:  '#374151',
-  tablePrimaryText: '#111827',
-  tableMutedText:   '#6b7280',
-  tableSubMuted:    '#9ca3af',
+  tableBorder:      '#DCE8E1',
+  tableHeaderBg:    '#F4F8F5',
+  tableRowAlt:      '#F9FBFA',
+  tableHeaderText:  '#718096',
+  tablePrimaryText: '#172B3A',
+  tableMutedText:   '#718096',
+  tableSubMuted:    '#A0AEC0',
 
   // ── Attendance Status (table / salary screen) ─────────────
-  statusPresent:   '#16a34a',
-  statusPresentBg: '#dcfce7',
-  statusHalfDay:   '#d97706',
-  statusHalfDayBg: '#fef3c7',
-  statusExtra:     '#7c3aed',   // 1.5 day / holiday extra hours
-  statusExtraBg:   '#ede9fe',
-  statusAbsent:    '#dc2626',
-  statusAbsentBg:  '#fee2e2',
-  statusWeeklyOff: '#6b7280',
-  statusNotMarked: '#9ca3af',
-  statusFuture:    '#d1d5db',
+  statusPresent:   '#087F5B',
+  statusPresentBg: '#E6F7F0',
+  statusHalfDay:   '#C9A44C',
+  statusHalfDayBg: '#FBF6EB',
+  statusExtra:     '#6B46C1',
+  statusExtraBg:   '#F3EDFF',
+  statusAbsent:    '#E53E3E',
+  statusAbsentBg:  '#FFF5F5',
+  statusWeeklyOff: '#718096',
+  statusNotMarked: '#A0AEC0',
+  statusFuture:    '#DCE8E1',
 
   // ── Staff Type ────────────────────────────────────────────
-  staffLabourColor: '#1d4ed8',
-  staffLabourBg:    '#dbeafe',
-  staffMistriColor: '#7c3aed',
-  staffMistriBg:    '#ede9fe',
+  staffLabourColor: '#2B6CB0',
+  staffLabourBg:    '#EBF4FF',
+  staffMistriColor: '#6B46C1',
+  staffMistriBg:    '#F3EDFF',
 
   // ── Stat cards ────────────────────────────────────────────
-  statCardBg: 'rgba(255,255,255,0.15)',
-  statCardBorder: 'rgba(255,255,255,0.20)',
-  statLabel: 'rgba(255,255,255,0.75)',
+  statCardBg:     'rgba(255,255,255,0.10)',
+  statCardBorder: 'rgba(255,255,255,0.15)',
+  statLabel:      'rgba(255,255,255,0.65)',
 
   // ── Booking / Misc reuse ──────────────────────────────────
-  notifDot: '#F5A623',
-  avatarBg: '#1A6B3C',
-  avatarBorder: '#A8D5B5',
-  dateActiveBg: '#1A6B3C',
-  dateActiveSubtext: '#A8D5B5',
-  dateInactiveBg: '#EAF5ED',
-  dateInactiveText: '#A0C4AE',
-  timelineDotBorder: '#D6EAD9',
-  timelineDotConfirmed: '#1A6B3C',
-  timelineDotPending: '#F5A623',
-  timelineVLine: '#EAF5ED',
-  availableText: '#D6EAD9',
-  bookingConfirmedBg: '#EAF5ED',
-  bookingConfirmedBorder: '#B5D9BF',
-  bookingConfirmedText: '#1A6B3C',
-  bookingPendingBg: '#FFFFFF',
-  bookingPendingBorder: '#D6EAD9',
-  bookingPendingText: '#F5A623',
-  bookingCompletedBg: '#EAF5ED',
-  bookingCompletedBorder: '#B5D9BF',
-  bookingCompletedText: '#2EC4B6',
+  notifDot:                '#E53E3E',
+  avatarBg:                '#102A43',
+  avatarBorder:            '#A0B4C8',
+  dateActiveBg:            '#102A43',
+  dateActiveSubtext:       '#A0B4C8',
+  dateInactiveBg:          '#EDF2F7',
+  dateInactiveText:        '#A0AEC0',
+  timelineDotBorder:       '#DCE8E1',
+  timelineDotConfirmed:    '#087F5B',
+  timelineDotPending:      '#C9A44C',
+  timelineVLine:           '#DCE8E1',
+  availableText:           '#A0AEC0',
+  bookingConfirmedBg:      '#E6F7F0',
+  bookingConfirmedBorder:  '#A7D7C5',
+  bookingConfirmedText:    '#087F5B',
+  bookingPendingBg:        '#FFFFFF',
+  bookingPendingBorder:    '#DCE8E1',
+  bookingPendingText:      '#C9A44C',
+  bookingCompletedBg:      '#E6F7F0',
+  bookingCompletedBorder:  '#A7D7C5',
+  bookingCompletedText:    '#087F5B',
 } as const;
 
 export type ColorKey = keyof typeof COLORS;

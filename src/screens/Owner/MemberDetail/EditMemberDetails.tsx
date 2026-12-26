@@ -1,61 +1,75 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
-  View, Text, ScrollView, StyleSheet, StatusBar,
+  View, Text, ScrollView, StyleSheet, StatusBar, Image, Alert,
   TouchableOpacity, Switch, ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import LinearGradient from 'react-native-linear-gradient';
-import {
-  useAppDispatch, useAppSelector,
-  selectStaffList, selectStaffLoading,
-} from '../../../redux/hooks';
-import { updateStaffRequest } from '../../../redux/slices/staffSlice';
-import { StaffType } from '../../../types';
+import { useFocusEffect } from '@react-navigation/native';
+import { MemberType, PaymentType, StaffMember } from '../../../types';
+import { OwnerDB, StaffDB, MemberTypeDB } from '../../../services/local/database';
+import { pickImage, getImageUri } from '../../../utils/imageUtils';
 import VectorIcons from '../../../assets/VectorIcons';
 import { COLORS, FONT_SIZE, FONT_WEIGHT, SPACING, RADIUS, typography } from '../../../theme';
 import AppInput from '../../../components/common/AppInput';
-import AppModal from '../../../components/common/AppModal';
-
-const STAFF_TYPES: { key: StaffType; label: string; icon: string }[] = [
-  { key: 'labour',     label: 'Labour',     icon: '👷' },
-  { key: 'mistri',     label: 'Mistri',     icon: '🔨' },
-  { key: 'supervisor', label: 'Supervisor', icon: '📋' },
-];
+import { useToast } from '../../../components/common/Toast';
+import AppIcon from '../../../components/common/AppIcon';
 
 const EditMemberDetails = ({ navigation, route }: any) => {
-  const dispatch     = useAppDispatch();
-  const staffList    = useAppSelector(selectStaffList);
-  const staffLoading = useAppSelector(selectStaffLoading);
-
   const { memberId } = route.params ?? {};
-  const member = staffList.find(s => s.id === memberId);
 
-  // ── Form state (initialised from member) ────────────────────
-  const [name,         setName]         = useState(member?.name         ?? '');
-  const [phone,        setPhone]        = useState(member?.phone        ?? '');
-  const [staffType,    setStaffType]    = useState<StaffType>(member?.staffType ?? 'labour');
-  const [dailyWage,    setDailyWage]    = useState(String(member?.dailyWage ?? ''));
-  const [isActive,     setIsActive]     = useState(member?.isActive     ?? true);
+  const [member, setMember] = useState<StaffMember | null>(null);
+  const [loading, setLoading] = useState(true);
 
-  // ── Save state ───────────────────────────────────────────────
+  const [name,         setName]         = useState('');
+  const [phone,        setPhone]        = useState('');
+  const [memberTypes,  setMemberTypes]  = useState<MemberType[]>([]);
+  const [staffType,    setStaffType]    = useState('labour');
+  const [paymentType,  setPaymentType]  = useState<PaymentType>('daily');
+  const [profileImage, setProfileImage] = useState('');
+  const [dailyWage,    setDailyWage]    = useState('');
+  const [isActive,     setIsActive]     = useState(true);
+
+  const { showToast } = useToast();
   const [saving,  setSaving]  = useState(false);
-  const [success, setSuccess] = useState(false);
   const [nameErr, setNameErr] = useState('');
   const [wageErr, setWageErr] = useState('');
+  const [imgError, setImgError] = useState(false);
 
-  // Detect saga completion
-  useEffect(() => {
-    if (saving && !staffLoading) {
-      setSaving(false);
-      setSuccess(true);
+  useFocusEffect(useCallback(() => {
+    const o = OwnerDB.get();
+    if (!o) { setLoading(false); return; }
+    const allStaff = StaffDB.getByOwner(o.id);
+    const m = allStaff.find(s => s.id === memberId) ?? null;
+    setMember(m);
+    if (m) {
+      setName(m.name);
+      setPhone(m.phone ?? '');
+      setStaffType(m.staffType ?? 'labour');
+      setPaymentType(m.paymentType ?? 'daily');
+      setProfileImage(m.profileImage ?? '');
+      setDailyWage(String(m.dailyWage));
+      setIsActive(m.isActive);
     }
-  }, [staffLoading, saving]);
+    setMemberTypes(MemberTypeDB.getAll());
+    setLoading(false);
+  }, [memberId]));
+
+  if (loading) {
+    return (
+      <SafeAreaView style={styles.safe} edges={['top']}>
+        <View style={styles.centred}>
+          <ActivityIndicator size="large" color={COLORS.primary} />
+        </View>
+      </SafeAreaView>
+    );
+  }
 
   if (!member) {
     return (
       <SafeAreaView style={styles.safe} edges={['top']}>
         <View style={styles.centred}>
-          <Text style={{ fontSize: 36 }}>🔍</Text>
+          <AppIcon name="search" size={36} color={COLORS.textMuted} />
           <Text style={typography.h5}>Member not found</Text>
           <TouchableOpacity onPress={() => navigation.goBack()} style={{ marginTop: SPACING.sm }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
@@ -81,23 +95,42 @@ const EditMemberDetails = ({ navigation, route }: any) => {
   const handleSave = () => {
     if (!validate()) return;
     setSaving(true);
-    dispatch(updateStaffRequest({
-      memberId,
-      updates: {
+    try {
+      StaffDB.update(memberId, {
         name:         name.trim(),
         phone:        phone.trim(),
         staffType,
         dailyWage:    Number(dailyWage),
+        paymentType,
         isActive,
-      },
-    }));
+        profileImage: profileImage || undefined,
+      });
+      showToast(`${name}'s details updated`, 'success');
+      navigation.goBack();
+    } catch {
+      showToast('Failed to update member', 'error');
+    } finally {
+      setSaving(false);
+    }
   };
+
+  const handlePickImage = () => {
+    Alert.alert('Profile Photo', 'Choose source', [
+      { text: 'Camera',  onPress: async () => { const b = await pickImage('camera');  if (b) setProfileImage(b); } },
+      { text: 'Gallery', onPress: async () => { const b = await pickImage('gallery'); if (b) setProfileImage(b); } },
+      { text: 'Cancel', style: 'cancel' },
+    ]);
+  };
+
+  const wageLabel = paymentType === 'weekly' ? 'Weekly Wage (₹)' : paymentType === 'monthly' ? 'Monthly Salary (₹)' : 'Daily Wage (₹)';
 
   const hasChanges =
     name         !== member.name              ||
     phone        !== member.phone             ||
     staffType    !== member.staffType         ||
     dailyWage    !== String(member.dailyWage) ||
+    paymentType  !== (member.paymentType ?? 'daily') ||
+    profileImage !== (member.profileImage ?? '') ||
     isActive     !== member.isActive;
 
   return (
@@ -112,6 +145,19 @@ const EditMemberDetails = ({ navigation, route }: any) => {
         <View style={styles.headerRow}>
           <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
             <VectorIcons.AntDesignIcon name="arrowleft" size={20} color={COLORS.textWhite} />
+          </TouchableOpacity>
+
+          <TouchableOpacity onPress={handlePickImage} activeOpacity={0.8} style={styles.avatarWrap}>
+            {profileImage && !imgError ? (
+              <Image source={{ uri: getImageUri(profileImage) }} style={styles.avatarImg} onError={() => setImgError(true)} />
+            ) : (
+              <View style={styles.avatarFallback}>
+                <Text style={styles.avatarInitial}>{member.name.charAt(0).toUpperCase()}</Text>
+              </View>
+            )}
+            <View style={styles.avatarCameraBadge}>
+              <VectorIcons.Feather name="camera" size={10} color={COLORS.textWhite} />
+            </View>
           </TouchableOpacity>
 
           <View style={{ flex: 1 }}>
@@ -143,7 +189,7 @@ const EditMemberDetails = ({ navigation, route }: any) => {
         <View style={styles.card}>
           <AppInput
             label="Full Name"
-            icon="👤"
+            icon="user"
             placeholder="Enter member name"
             value={name}
             onChangeText={v => { setName(v); setNameErr(''); }}
@@ -152,7 +198,7 @@ const EditMemberDetails = ({ navigation, route }: any) => {
           />
           <AppInput
             label="Phone Number"
-            icon="📱"
+            icon="smartphone"
             placeholder="10-digit phone"
             value={phone}
             onChangeText={setPhone}
@@ -164,15 +210,15 @@ const EditMemberDetails = ({ navigation, route }: any) => {
         {/* ── Staff Type ─────────────────────────────────────── */}
         <Text style={styles.sectionTitle}>Staff Type</Text>
         <View style={styles.chipRow}>
-          {STAFF_TYPES.map(t => (
+          {memberTypes.map(t => (
             <TouchableOpacity
-              key={t.key}
-              style={[styles.typeChip, staffType === t.key && styles.typeChipActive]}
-              onPress={() => setStaffType(t.key)}
+              key={t.id}
+              style={[styles.typeChip, staffType === t.name && styles.typeChipActive]}
+              onPress={() => setStaffType(t.name)}
               activeOpacity={0.8}
             >
-              <Text style={styles.typeIcon}>{t.icon}</Text>
-              <Text style={[styles.typeLabel, staffType === t.key && styles.typeLabelActive]}>
+              <AppIcon name={(t.icon || 'hard-hat') as any} size={20} color={staffType === t.name ? COLORS.primary : COLORS.textMuted} />
+              <Text style={[styles.typeLabel, staffType === t.name && styles.typeLabelActive]}>
                 {t.label}
               </Text>
             </TouchableOpacity>
@@ -182,9 +228,23 @@ const EditMemberDetails = ({ navigation, route }: any) => {
         {/* ── Pay ────────────────────────────────────────────── */}
         <Text style={styles.sectionTitle}>Pay</Text>
         <View style={styles.card}>
+          <View style={styles.payTypeRow}>
+            {(['daily', 'weekly', 'monthly'] as PaymentType[]).map(pt => (
+              <TouchableOpacity
+                key={pt}
+                style={[styles.payTypeChip, paymentType === pt && styles.payTypeChipActive]}
+                onPress={() => setPaymentType(pt)}
+                activeOpacity={0.8}
+              >
+                <Text style={[styles.payTypeLabel, paymentType === pt && styles.payTypeLabelActive]}>
+                  {pt.charAt(0).toUpperCase() + pt.slice(1)}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
           <AppInput
-            label="Daily Wage (₹)"
-            icon="💰"
+            label={wageLabel}
+            icon="indian-rupee"
             placeholder="e.g. 600"
             value={dailyWage}
             onChangeText={v => { setDailyWage(v); setWageErr(''); }}
@@ -192,7 +252,6 @@ const EditMemberDetails = ({ navigation, route }: any) => {
             error={wageErr}
             required
           />
-
         </View>
 
         {/* ── Status ─────────────────────────────────────────── */}
@@ -201,7 +260,7 @@ const EditMemberDetails = ({ navigation, route }: any) => {
           <View style={styles.toggleRow}>
             <View style={{ flex: 1 }}>
               <Text style={styles.toggleLabel}>
-                {isActive ? '✅  Active Member' : '⛔  Inactive Member'}
+                {isActive ? 'Active Member' : 'Inactive Member'}
               </Text>
               <Text style={styles.toggleSub}>
                 {isActive
@@ -220,9 +279,9 @@ const EditMemberDetails = ({ navigation, route }: any) => {
 
         {/* ── Read-only info ─────────────────────────────────── */}
         <View style={styles.infoNote}>
-          <Text style={styles.infoNoteIcon}>🔒</Text>
+          <AppIcon name="lock" size={14} color={COLORS.textMuted} />
           <Text style={styles.infoNoteTxt}>
-            Join code, Owner ID, and registration date are fixed and cannot be changed.
+            Registration date is fixed and cannot be changed.
           </Text>
         </View>
 
@@ -242,25 +301,13 @@ const EditMemberDetails = ({ navigation, route }: any) => {
             {saving
               ? <ActivityIndicator color={COLORS.textWhite} />
               : <Text style={styles.saveFabTxt}>
-                  {hasChanges ? '💾  Save Changes' : 'No Changes to Save'}
+                  {hasChanges ? 'Save Changes' : 'No Changes to Save'}
                 </Text>
             }
           </LinearGradient>
         </TouchableOpacity>
       </ScrollView>
 
-      {/* ── Success Modal ─────────────────────────────────────── */}
-      <AppModal
-        visible={success}
-        type="success"
-        title="Member Updated!"
-        message={`${name}'s details have been saved successfully.`}
-        actions={[{
-          label: 'Done',
-          onPress: () => { setSuccess(false); navigation.goBack(); },
-          variant: 'primary',
-        }]}
-      />
     </SafeAreaView>
   );
 };
@@ -285,6 +332,17 @@ const styles = StyleSheet.create({
   saveBtnDisabled: { backgroundColor: 'rgba(255,255,255,0.08)', borderColor: 'rgba(255,255,255,0.1)' },
   saveTxt:         { fontSize: FONT_SIZE.sm, fontWeight: FONT_WEIGHT.semibold as any, color: COLORS.textWhite },
   saveTxtDisabled: { color: 'rgba(255,255,255,0.35)' },
+
+  // ── Avatar ────────────────────────────────────────────────────
+  avatarWrap:     { width: 44, height: 44 },
+  avatarImg:      { width: 44, height: 44, borderRadius: 22, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.4)' },
+  avatarFallback: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center' },
+  avatarInitial:  { fontSize: FONT_SIZE.lg, fontWeight: FONT_WEIGHT.bold as any, color: COLORS.textWhite },
+  avatarCameraBadge: {
+    position: 'absolute', bottom: -2, right: -2,
+    backgroundColor: COLORS.primary, borderRadius: 10, width: 18, height: 18,
+    alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: COLORS.gradientStart,
+  },
 
   // ── Scroll ────────────────────────────────────────────────────
   scroll: {
@@ -319,6 +377,17 @@ const styles = StyleSheet.create({
   typeIcon:        { fontSize: 20 },
   typeLabel:       { fontSize: FONT_SIZE.xs, fontWeight: FONT_WEIGHT.medium as any, color: COLORS.textMuted },
   typeLabelActive: { color: COLORS.primary, fontWeight: FONT_WEIGHT.semibold as any },
+
+  // ── Payment type chips ─────────────────────────────────────────
+  payTypeRow:   { flexDirection: 'row', gap: SPACING.sm },
+  payTypeChip: {
+    flex: 1, alignItems: 'center', paddingVertical: SPACING.sm,
+    borderRadius: RADIUS.md, borderWidth: 1.5, borderColor: COLORS.cardBorder,
+    backgroundColor: COLORS.screenBg,
+  },
+  payTypeChipActive: { backgroundColor: COLORS.primarySoft, borderColor: COLORS.primary },
+  payTypeLabel:       { fontSize: FONT_SIZE.xs, fontWeight: FONT_WEIGHT.medium as any, color: COLORS.textMuted },
+  payTypeLabelActive: { color: COLORS.primary, fontWeight: FONT_WEIGHT.semibold as any },
 
   // ── Status toggle ─────────────────────────────────────────────
   toggleRow:   { flexDirection: 'row', alignItems: 'center', gap: SPACING.md },

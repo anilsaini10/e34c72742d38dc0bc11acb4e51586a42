@@ -2,30 +2,25 @@ import './src/i18n';
 import React, { useEffect } from 'react';
 import { Provider } from 'react-redux';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import mobileAds from 'react-native-google-mobile-ads';
 import { store } from './src/redux/store';
+import { ToastProvider } from './src/components/common/Toast';
 import AppNavigator from './src/navigation/AppNavigator';
-import { AuthLocalStorage } from './src/services/local/mmkvStorage';
-import { loginSuccess } from './src/redux/slices/authSlice';
 
-// ── Restore session on app start ──────────────────────────────
-const AppWithSession = () => {
+const App = () => {
   useEffect(() => {
-    const user = AuthLocalStorage?.getUser();
-    const role = AuthLocalStorage?.getRole();
-    if (user && role && AuthLocalStorage.isLoggedIn()) {
-      store.dispatch(loginSuccess(user as any));
-    }
+    mobileAds().initialize();
   }, []);
 
-  return <AppNavigator />;
+  return (
+    <Provider store={store}>
+      <SafeAreaProvider>
+        <ToastProvider>
+          <AppNavigator />
+        </ToastProvider>
+      </SafeAreaProvider>
+    </Provider>
+  );
 };
-
-const App = () => (
-  <Provider store={store}>
-    <SafeAreaProvider>
-      <AppWithSession />
-    </SafeAreaProvider>
-  </Provider>
-);
 
 export default App;

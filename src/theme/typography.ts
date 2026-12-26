@@ -3,15 +3,15 @@ import { COLORS } from './colors';
 
 // ── Font Sizes ────────────────────────────────────────────────
 export const FONT_SIZE = {
-  xs:   10,
-  sm:   12,
-  md:   14,
-  base: 15,
-  lg:   16,
-  xl:   18,
+  xs:    11,
+  sm:    13,
+  md:    14,
+  base:  15,
+  lg:    16,
+  xl:    18,
   '2xl': 20,
-  '3xl': 22,
-  '4xl': 26,
+  '3xl': 24,
+  '4xl': 28,
   '5xl': 32,
 } as const;
 
@@ -38,14 +38,14 @@ export const FONT_FAMILY = {
   bold:     Platform.OS === 'ios' ? 'System' : 'Roboto-Bold',
 } as const;
 
-// ── Spacing ───────────────────────────────────────────────────
+// ── 8px Spacing System ───────────────────────────────────────
 export const SPACING = {
-  xs:   4,
-  sm:   8,
-  md:   12,
-  base: 16,
-  lg:   20,
-  xl:   24,
+  xs:    4,
+  sm:    8,
+  md:    12,
+  base:  16,
+  lg:    20,
+  xl:    24,
   '2xl': 32,
   '3xl': 40,
   '4xl': 48,
@@ -53,21 +53,21 @@ export const SPACING = {
 
 // ── Border Radius ─────────────────────────────────────────────
 export const RADIUS = {
-  xs:   4,
-  sm:   8,
-  md:   10,
-  lg:   12,
-  xl:   16,
+  xs:    4,
+  sm:    8,
+  md:    12,
+  lg:    14,
+  xl:    16,
   '2xl': 20,
   '3xl': 24,
-  full: 999,
+  full:  999,
 } as const;
 
 // ── Typography Styles ─────────────────────────────────────────
 export const typography = StyleSheet.create({
   h1: {
     fontSize:      FONT_SIZE['5xl'],
-    fontWeight:    FONT_WEIGHT.extrabold,
+    fontWeight:    FONT_WEIGHT.bold,
     color:         COLORS.textPrimary,
     lineHeight:    FONT_SIZE['5xl'] * LINE_HEIGHT.tight,
     letterSpacing: -0.5,
@@ -81,7 +81,7 @@ export const typography = StyleSheet.create({
   },
   h3: {
     fontSize:      FONT_SIZE['3xl'],
-    fontWeight:    FONT_WEIGHT.bold,
+    fontWeight:    FONT_WEIGHT.semibold,
     color:         COLORS.textPrimary,
     lineHeight:    FONT_SIZE['3xl'] * LINE_HEIGHT.normal,
   },
@@ -133,7 +133,7 @@ export const typography = StyleSheet.create({
     fontSize:      FONT_SIZE.sm,
     fontWeight:    FONT_WEIGHT.medium,
     color:         COLORS.textSecondary,
-    letterSpacing: 0.3,
+    letterSpacing: 0.2,
   },
   link: {
     fontSize:      FONT_SIZE.md,

@@ -1,24 +1,21 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import {
-  View, Text, ScrollView, StyleSheet, StatusBar,
-  TouchableOpacity, Share, ActivityIndicator,
+  View, Text, ScrollView, StyleSheet, StatusBar, Image,
+  TouchableOpacity, ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import LinearGradient from 'react-native-linear-gradient';
-import {
-  useAppDispatch, useAppSelector,
-  selectStaffList, selectCurrentUser, selectAttendanceRecords, selectAttendanceLoading,
-  selectStaffLoading,
-} from '../../../redux/hooks';
-import { fetchAttendanceRequest, markAttendanceRequest } from '../../../redux/slices/attendanceSlice';
-import { deleteStaffRequest } from '../../../redux/slices/staffSlice';
-import { AttendanceStatus, Owner, SCREEN_NAMES } from '../../../types';
+import { AttendanceStatus, Owner, StaffMember, AttendanceRecord, SCREEN_NAMES } from '../../../types';
+import { OwnerDB, StaffDB, AttendanceDB } from '../../../services/local/database';
 import AppModal from '../../../components/common/AppModal';
 import VectorIcons from '../../../assets/VectorIcons';
+import { useToast } from '../../../components/common/Toast';
 import { COLORS, FONT_SIZE, FONT_WEIGHT, SPACING, RADIUS, typography } from '../../../theme';
 import { DateUtils } from '../../../utils/dateUtils';
-import { calculateSalary, formatCurrencyFull } from '../../../utils/helpers';
+import { calculateSalary, formatCurrencyFull, wageLabel, getEffectiveDailyWage } from '../../../utils/helpers';
+import { getImageUri } from '../../../utils/imageUtils';
+import AppIcon from '../../../components/common/AppIcon';
 
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
@@ -27,56 +24,48 @@ const STATUSES: { key: AttendanceStatus; short: string; color: string; bg: strin
   { key: 'absent',   short: 'A',   color: COLORS.attendanceAbsent,   bg: COLORS.attendanceAbsentBg,   border: COLORS.attendanceAbsent   },
   { key: 'half_day', short: 'Hf.', color: COLORS.attendanceHalfDay,  bg: COLORS.attendanceHalfDayBg,  border: COLORS.attendanceHalfDay  },
   { key: 'holiday',  short: 'Ho.', color: COLORS.attendanceHoliday,  bg: COLORS.attendanceHolidayBg,  border: COLORS.attendanceHoliday  },
+  { key: 'overtime', short: 'OT',  color: '#F97316',                bg: '#FFF7ED',                   border: '#F97316'                 },
 ];
 
 const MemberDetailScreen = ({ navigation, route }: any) => {
-  const dispatch   = useAppDispatch();
-  const owner      = useAppSelector(selectCurrentUser) as Owner;
-  const staffList  = useAppSelector(selectStaffList);
-  const records    = useAppSelector(selectAttendanceRecords);
-  const attLoading  = useAppSelector(selectAttendanceLoading);
-  const staffLoading = useAppSelector(selectStaffLoading);
+  const { showToast } = useToast();
 
   const { memberId } = route.params ?? {};
-  const member = staffList.find(s => s.id === memberId);
+
+  const [owner, setOwner]     = useState<Owner | null>(null);
+  const [member, setMember]   = useState<StaffMember | null>(null);
+  const [loading, setLoading] = useState(true);
 
   const today    = DateUtils.today();
   const { start: weekStart, end: weekEnd } = DateUtils.weekRange(today);
   const weekDays = DateUtils.weekDays(weekStart);
 
-  // Confirmed (saved) attendance from Firebase
   const [localAttendance, setLocalAttendance] = useState<Record<string, AttendanceStatus>>({});
-  // Staged (selected but not yet saved) per day
   const [stagedAttendance, setStagedAttendance] = useState<Record<string, AttendanceStatus>>({});
 
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleting,        setDeleting]        = useState(false);
-
-  // When saga finishes after delete, member disappears from staffList → go back
-  useEffect(() => {
-    if (deleting && !staffLoading) {
-      setDeleting(false);
-      setShowDeleteModal(false);
-      navigation.goBack();
-    }
-  }, [staffLoading, deleting]);
+  const [imgError, setImgError]              = useState(false);
 
   useFocusEffect(
     useCallback(() => {
-      if (!owner?.id) return;
-      dispatch(fetchAttendanceRequest({ ownerId: owner.id, startDate: weekStart, endDate: weekEnd }));
-    }, [owner?.id, weekStart]),
-  );
+      const o = OwnerDB.get();
+      setOwner(o);
+      if (!o) { setLoading(false); return; }
 
-  // Sync localAttendance from Redux whenever records update
-  useEffect(() => {
-    if (!member) return;
-    const map: Record<string, AttendanceStatus> = {};
-    records
-      .filter(r => r.staffId === member.id)
-      .forEach(r => { map[r.date] = r.status as AttendanceStatus; });
-    setLocalAttendance(map);
-  }, [records, member?.id]);
+      const allStaff = StaffDB.getByOwner(o.id);
+      const m = allStaff.find(s => s.id === memberId) ?? null;
+      setMember(m);
+
+      if (m) {
+        const records = AttendanceDB.getByStaff(m.id, weekStart, weekEnd);
+        const map: Record<string, AttendanceStatus> = {};
+        records.forEach(r => { map[r.date] = r.status as AttendanceStatus; });
+        setLocalAttendance(map);
+      }
+      setLoading(false);
+    }, [memberId, weekStart]),
+  );
 
   // Tap a chip → stage the selection (doesn't save yet)
   const handleChipPress = useCallback((date: string, status: AttendanceStatus) => {
@@ -93,34 +82,43 @@ const MemberDetailScreen = ({ navigation, route }: any) => {
     });
   }, [localAttendance]);
 
-  // Tap Save → optimistic update + dispatch
   const handleSave = useCallback((date: string) => {
     if (!member || !owner) return;
     const status = stagedAttendance[date];
     if (!status) return;
 
-    // Optimistic: move staged → local immediately so row shows saved state
+    AttendanceDB.markBatch([{
+      staffId:  member.id,
+      ownerId:  owner.id,
+      date,
+      status,
+      markedBy: owner.id,
+    }]);
+
     setLocalAttendance(prev => ({ ...prev, [date]: status }));
     setStagedAttendance(prev => {
       const next = { ...prev };
       delete next[date];
       return next;
     });
+    showToast('Attendance saved', 'success');
+  }, [member?.id, owner?.id, stagedAttendance]);
 
-    dispatch(markAttendanceRequest([{
-      staffId:  member.id,
-      ownerId:  owner.id,
-      date,
-      status,
-      markedBy: owner.id,
-    }]));
-  }, [member?.id, owner?.id, stagedAttendance, dispatch]);
+  if (loading) {
+    return (
+      <SafeAreaView style={styles.safe} edges={['top']}>
+        <View style={styles.errorBox}>
+          <ActivityIndicator size="large" color={COLORS.primary} />
+        </View>
+      </SafeAreaView>
+    );
+  }
 
   if (!member) {
     return (
       <SafeAreaView style={styles.safe} edges={['top']}>
         <View style={styles.errorBox}>
-          <Text style={{ fontSize: 40 }}>🔍</Text>
+          <AppIcon name="search" size={40} color={COLORS.textMuted} />
           <Text style={typography.h5}>Member not found</Text>
           <TouchableOpacity onPress={() => navigation.goBack()} style={{ marginTop: SPACING.sm }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
@@ -135,18 +133,14 @@ const MemberDetailScreen = ({ navigation, route }: any) => {
 
   // Stats reflect staged selections (preview of what will be saved)
   const effectiveStatus = (day: string) => stagedAttendance[day] ?? localAttendance[day];
-  const presentDays = weekDays.filter(d => effectiveStatus(d) === 'present').length;
-  const halfDays    = weekDays.filter(d => effectiveStatus(d) === 'half_day').length;
-  const absentDays  = weekDays.filter(d => effectiveStatus(d) === 'absent').length;
-  const extraDays   = weekDays.filter(d => effectiveStatus(d) === 'holiday').length;
-  const weekSalary  = calculateSalary(presentDays, halfDays, member.dailyWage, 0, extraDays);
+  const presentDays  = weekDays.filter(d => effectiveStatus(d) === 'present').length;
+  const halfDays     = weekDays.filter(d => effectiveStatus(d) === 'half_day').length;
+  const absentDays   = weekDays.filter(d => effectiveStatus(d) === 'absent').length;
+  const extraDays    = weekDays.filter(d => effectiveStatus(d) === 'holiday').length;
+  const overtimeDays = weekDays.filter(d => effectiveStatus(d) === 'overtime').length;
+  const dailyRate    = getEffectiveDailyWage(member.dailyWage, member.paymentType);
+  const weekSalary   = calculateSalary(presentDays, halfDays, member.dailyWage, 0, extraDays, overtimeDays, member.paymentType);
   const weeklyOffName = DAY_NAMES[member.weeklyOffDay] ?? 'Sunday';
-
-  const handleShareCode = () => {
-    Share.share({
-      message: `Hi ${member.name}! Your FieldBook join code is: *${member.joinCode}*\n\nUse this code to log in and view your attendance & salary details.`,
-    });
-  };
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
@@ -166,15 +160,19 @@ const MemberDetailScreen = ({ navigation, route }: any) => {
             onPress={() => navigation.navigate(SCREEN_NAMES.EditMember, { memberId: member.id })}
             style={styles.editBtn}
           >
-            <Text style={styles.editIcon}>✏️</Text>
+            <AppIcon name="pencil" size={13} color={COLORS.textWhite} />
             <Text style={styles.editTxt}>Edit</Text>
           </TouchableOpacity>
         </View>
 
         <View style={styles.profileRow}>
-          <View style={styles.avatar}>
-            <Text style={styles.avatarTxt}>{member.name.charAt(0).toUpperCase()}</Text>
-          </View>
+          {member.profileImage && !imgError ? (
+            <Image source={{ uri: getImageUri(member.profileImage) }} style={styles.avatarImg} onError={() => setImgError(true)} />
+          ) : (
+            <View style={styles.avatar}>
+              <Text style={styles.avatarTxt}>{member.name.charAt(0).toUpperCase()}</Text>
+            </View>
+          )}
           <View style={{ flex: 1 }}>
             <Text style={styles.memberName}>{member.name}</Text>
             <View style={styles.tagRow}>
@@ -196,14 +194,6 @@ const MemberDetailScreen = ({ navigation, route }: any) => {
           </View>
         </View>
 
-        <TouchableOpacity style={styles.codeCard} onPress={handleShareCode} activeOpacity={0.8}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.codeLabel}>JOIN CODE</Text>
-            <Text style={styles.codeValue}>{member.joinCode}</Text>
-            <Text style={styles.codeSub}>{'Tap to share with member  →'}</Text>
-          </View>
-          <Text style={{ fontSize: 32 }}>📤</Text>
-        </TouchableOpacity>
       </LinearGradient>
 
       <ScrollView
@@ -215,16 +205,16 @@ const MemberDetailScreen = ({ navigation, route }: any) => {
         <Text style={styles.sectionTitle}>Work Details</Text>
         <View style={styles.card}>
           {[
-            { icon: '📱', label: 'Phone',      value: member.phone },
-            { icon: '💰', label: 'Daily Wage', value: `₹${member.dailyWage} / day` },
-            { icon: '📅', label: 'Weekly Off', value: weeklyOffName },
-            { icon: '🏗️', label: 'Site',      value: member.siteId ?? 'Not assigned' },
+            { icon: 'smartphone' as const, label: 'Phone',      value: member.phone },
+            { icon: 'indian-rupee' as const, label: 'Wage', value: wageLabel(member.dailyWage, member.paymentType) },
+            { icon: 'calendar' as const, label: 'Weekly Off', value: weeklyOffName },
+            { icon: 'building-2' as const, label: 'Site',      value: member.siteId ?? 'Not assigned' },
           ].map((item, idx, arr) => (
             <View
               key={item.label}
               style={[styles.detailRow, idx < arr.length - 1 && { borderBottomWidth: 0.5, borderBottomColor: COLORS.divider }]}
             >
-              <Text style={styles.detailIcon}>{item.icon}</Text>
+              <AppIcon name={item.icon} size={16} color={COLORS.textMuted} />
               <Text style={styles.detailLabel}>{item.label}</Text>
               <Text style={styles.detailValue}>{item.value}</Text>
             </View>
@@ -252,7 +242,7 @@ const MemberDetailScreen = ({ navigation, route }: any) => {
         {/* ── Day-by-Day ────────────────────────────────────── */}
         <View style={styles.dayHeader}>
           <Text style={styles.sectionTitle}>{'Day-by-Day'}</Text>
-          {attLoading && (
+          {loading && (
             <ActivityIndicator size="small" color={COLORS.primary} style={{ marginBottom: SPACING.sm }} />
           )}
         </View>
@@ -353,17 +343,22 @@ const MemberDetailScreen = ({ navigation, route }: any) => {
 
         {/* ── Salary Formula ────────────────────────────────── */}
         <View style={styles.formulaCard}>
-          <Text style={styles.formulaTitle}>{'💰 Week Salary Calculation'}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <AppIcon name="indian-rupee" size={14} color={COLORS.textSecondary} />
+            <Text style={styles.formulaTitle}>{'Week Salary Calculation'}</Text>
+          </View>
           <Text style={styles.formulaExpr}>
             {'('}
             {presentDays}
             {' × ₹'}
-            {member.dailyWage}
+            {dailyRate}
             {')  +  ('}
             {halfDays}
             {' × ₹'}
-            {member.dailyWage / 2}
+            {Math.round(dailyRate / 2)}
             {')'}
+            {overtimeDays > 0 ? `  +  (${overtimeDays} × ₹${dailyRate * 2})` : ''}
+            {extraDays > 0 ? `  +  (${extraDays} × ₹${Math.round(dailyRate * 1.5)})` : ''}
           </Text>
           <View style={styles.divider} />
           <View style={styles.formulaResultRow}>
@@ -378,7 +373,10 @@ const MemberDetailScreen = ({ navigation, route }: any) => {
           onPress={() => setShowDeleteModal(true)}
           activeOpacity={0.8}
         >
-          <Text style={styles.deleteBtnTxt}>{'🗑  Remove Member'}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <AppIcon name="trash" size={16} color={COLORS.error} />
+            <Text style={styles.deleteBtnTxt}>{'Remove Member'}</Text>
+          </View>
         </TouchableOpacity>
       </ScrollView>
 
@@ -388,7 +386,7 @@ const MemberDetailScreen = ({ navigation, route }: any) => {
         type="warning"
         title={`Remove ${member.name}?`}
         message={
-          `This will permanently delete ${member.name}'s profile, all attendance records, and block their login. This cannot be undone.`
+          `This will permanently delete ${member.name}'s profile and all attendance records. This cannot be undone.`
         }
         closeOnBg={!deleting}
         onClose={() => { if (!deleting) setShowDeleteModal(false); }}
@@ -404,7 +402,14 @@ const MemberDetailScreen = ({ navigation, route }: any) => {
             onPress: () => {
               if (deleting) return;
               setDeleting(true);
-              dispatch(deleteStaffRequest({ staffId: member.id, phone: member.phone }));
+              try {
+                StaffDB.delete(member.id);
+                showToast('Member removed successfully', 'success');
+                navigation.goBack();
+              } catch {
+                setDeleting(false);
+                showToast('Failed to remove member', 'error');
+              }
             },
           },
         ]}
@@ -434,6 +439,10 @@ const styles = StyleSheet.create({
     borderWidth: 2.5, borderColor: COLORS.avatarBorder,
     alignItems: 'center', justifyContent: 'center',
   },
+  avatarImg: {
+    width: 68, height: 68, borderRadius: RADIUS.full,
+    borderWidth: 2.5, borderColor: COLORS.avatarBorder,
+  },
   avatarTxt:  { fontSize: FONT_SIZE['3xl'], fontWeight: FONT_WEIGHT.bold as any, color: COLORS.textWhite },
   memberName: { fontSize: FONT_SIZE.xl, fontWeight: FONT_WEIGHT.bold as any, color: COLORS.textWhite, marginBottom: 6 },
 
@@ -443,16 +452,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.sm, paddingVertical: 3,
   },
   tagTxt: { fontSize: FONT_SIZE.xs, color: COLORS.textWhite, fontWeight: FONT_WEIGHT.medium as any, textTransform: 'capitalize' },
-
-  codeCard: {
-    flexDirection: 'row', alignItems: 'center', gap: SPACING.md,
-    backgroundColor: 'rgba(255,255,255,0.12)',
-    borderRadius: RADIUS.lg, borderWidth: 0.5, borderColor: COLORS.statCardBorder,
-    padding: SPACING.md,
-  },
-  codeLabel: { fontSize: 10, color: COLORS.headerSubtext, letterSpacing: 1.2, marginBottom: 4 },
-  codeValue: { fontSize: 28, fontWeight: FONT_WEIGHT.extrabold as any, color: COLORS.textWhite, letterSpacing: 6 },
-  codeSub:   { fontSize: FONT_SIZE.xs, color: COLORS.headerSubtext, marginTop: 4 },
 
   // ── Scroll body ───────────────────────────────────────────────
   scroll:        { flex: 1, backgroundColor: COLORS.screenBg, borderRadius: RADIUS['2xl'], marginTop: -SPACING.base },
@@ -506,7 +505,7 @@ const styles = StyleSheet.create({
     minHeight: 54,
   },
   todayRow:     { backgroundColor: COLORS.primarySoft },
-  dayRowStaged: { backgroundColor: '#FFF8E1' }, // warm yellow tint when change is pending
+  dayRowStaged: { backgroundColor: COLORS.warningBg },
   todayAccent:  {
     position: 'absolute', left: 0, top: 0, bottom: 0,
     width: 3, backgroundColor: COLORS.primary, borderRadius: 2,

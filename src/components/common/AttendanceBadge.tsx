@@ -2,12 +2,14 @@ import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { COLORS, FONT_SIZE, FONT_WEIGHT, RADIUS, SPACING } from '../../theme';
 import { AttendanceStatus } from '../../types';
+import AppIcon, { type IconName } from './AppIcon';
 
-const STATUS_CONFIG: Record<AttendanceStatus, { label: string; icon: string; color: string; bg: string }> = {
-  present:  { label: 'Present',  icon: '✅', color: COLORS.attendancePresent,  bg: COLORS.attendancePresentBg  },
-  absent:   { label: 'Absent',   icon: '❌', color: COLORS.attendanceAbsent,   bg: COLORS.attendanceAbsentBg   },
-  half_day: { label: 'Half Day', icon: '🌗', color: COLORS.attendanceHalfDay,  bg: COLORS.attendanceHalfDayBg  },
-  holiday:  { label: 'Holiday',  icon: '🏖️', color: COLORS.attendanceHoliday, bg: COLORS.attendanceHolidayBg  },
+const STATUS_CONFIG: Record<AttendanceStatus, { label: string; icon: IconName; color: string; bg: string }> = {
+  present:  { label: 'Present',  icon: 'check-circle', color: COLORS.attendancePresent,  bg: COLORS.attendancePresentBg  },
+  absent:   { label: 'Absent',   icon: 'x-circle',     color: COLORS.attendanceAbsent,   bg: COLORS.attendanceAbsentBg   },
+  half_day: { label: 'Half Day', icon: 'circle-dot',   color: COLORS.attendanceHalfDay,  bg: COLORS.attendanceHalfDayBg  },
+  holiday:  { label: 'Holiday',  icon: 'umbrella',     color: COLORS.attendanceHoliday,  bg: COLORS.attendanceHolidayBg  },
+  overtime: { label: 'Overtime', icon: 'clock',        color: COLORS.statusExtra,       bg: COLORS.statusExtraBg       },
 };
 
 interface AttendanceBadgeProps {
@@ -32,7 +34,7 @@ export const AttendanceBadge = ({
         size === 'sm' && styles.badgeSm,
       ]}
     >
-      <Text style={size === 'sm' ? styles.iconSm : styles.icon}>{cfg.icon}</Text>
+      <AppIcon name={cfg.icon} size={size === 'sm' ? 11 : 14} color={cfg.color} />
       {showLabel && (
         <Text style={[styles.label, { color: cfg.color }, size === 'sm' && styles.labelSm]}>
           {cfg.label}
@@ -66,7 +68,7 @@ export const AttendanceSelector = ({ value, onChange }: AttendanceSelectorProps)
             onPress={() => onChange(s)}
             activeOpacity={0.75}
           >
-            <Text style={styles.selectorIcon}>{cfg.icon}</Text>
+            <AppIcon name={cfg.icon} size={12} color={cfg.color} />
             <Text style={[styles.selectorLabel, { color: active ? cfg.color : COLORS.textMuted }]}>
               {cfg.label}
             </Text>
